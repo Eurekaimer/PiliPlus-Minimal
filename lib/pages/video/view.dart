@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io' show Platform;
+import 'dart:math' as math;
 
 import 'package:PiliPlus/common/assets.dart';
 import 'package:PiliPlus/common/style.dart';
@@ -79,7 +80,7 @@ import 'package:PiliPlus/utils/storage.dart';
 import 'package:PiliPlus/utils/storage_key.dart';
 import 'package:PiliPlus/utils/theme_utils.dart';
 import 'package:extended_nested_scroll_view/extended_nested_scroll_view.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter/foundation.dart' show clampDouble, kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:get/get.dart';
@@ -87,6 +88,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:screen_brightness_platform_interface/screen_brightness_platform_interface.dart';
 
 const _kIconShaows = [Shadow(blurRadius: 1.5, color: Colors.black)];
+
+// 桌面宽屏断点：窗口足够宽时左侧播放/简介/评论，右侧选集与相关推荐。
+const double _kDesktopWideMinWidth = 960.0;
+const double _kDesktopSideMinWidth = 300.0;
+const double _kDesktopSideMaxWidth = 400.0;
+const double _kDesktopCollapsedSideWidth = 48.0;
 
 class VideoDetailPageV extends StatefulWidget {
   const VideoDetailPageV({super.key});
@@ -141,7 +148,8 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
   bool get _shouldShowSeasonPanel {
     if (videoDetailController.isFileSource ||
         isPortrait ||
-        !videoDetailController.plPlayerController.horizontalSeasonPanel) {
+        (!videoDetailController.plPlayerController.horizontalSeasonPanel &&
+            !PlatformUtils.isDesktop)) {
       return false;
     }
     if (videoDetailController.isUgc) {
@@ -399,6 +407,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
       plPlayerController!
         ..removeStatusLister(playerListener)
         ..removePositionListener(positionListener)
+        ..cancelLongPressTimer()
         ..pause();
     }
   }
@@ -778,11 +787,6 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
             onTap: () => videoDetailController.showNoteList(context),
             child: const Text('查看笔记'),
           ),
-        if (!videoDetailController.isFileSource)
-          PopupMenuItem(
-            onTap: () => videoDetailController.onDownload(this.context),
-            child: const Text('缓存视频'),
-          ),
         if (videoDetailController.cover.value.isNotEmpty)
           PopupMenuItem(
             onTap: () =>
@@ -863,6 +867,10 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
   bool isWindowMode = false;
   late EdgeInsets padding;
 
+  // 桌面详情右侧栏折叠状态
+  final _desktopSideCollapsed = false.obs;
+  final _desktopRelatedCollapsed = false.obs;
+
   Widget _layoutBuilder(
     BuildContext context,
     VideoLayoutConstraints layoutInfo,
@@ -871,7 +879,10 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     final maxHeight = layoutInfo.maxHeight;
     final layoutType = layoutInfo.layoutType;
 
-    isPortrait = layoutType == .V;
+    final isDesktop = PlatformUtils.isDesktop;
+    final desktopWide = isDesktop && maxWidth >= _kDesktopWideMinWidth;
+
+    isPortrait = isDesktop ? !desktopWide : layoutType == .V;
     isWindowMode = MaxScreenSize.isWindowMode(
       width: maxWidth * videoDetailController.uiScale,
       height: maxHeight * videoDetailController.uiScale,
@@ -882,6 +893,10 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
 
     if (isPortrait) {
       return Obx(() => _layoutV(isPipMode));
+    }
+
+    if (isDesktop) {
+      return _layoutDesktopWide(layoutInfo);
     }
 
     final appBar = PlatformUtils.isDesktop
@@ -974,6 +989,324 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
           },
         );
       },
+    );
+  }
+
+  Widget _layoutDesktopWide(VideoLayoutConstraints layoutInfo) {
+    return Obx(() {
+      final fullScreen = isFullScreen;
+      final contentWidth = fullScreen
+          ? layoutInfo.maxWidth
+          : math.max(0.0, layoutInfo.maxWidth - padding.horizontal);
+      final contentHeight = fullScreen
+          ? layoutInfo.maxHeight
+          : math.max(0.0, layoutInfo.maxHeight - padding.vertical);
+      final hasSeason = _shouldShowSeasonPanel;
+      final hasRelated =
+          videoDetailController.isUgc && videoDetailController.showRelatedVideo;
+      final hasSide = hasSeason || hasRelated;
+      final sideCollapsed = _desktopSideCollapsed.value || !hasSide;
+      final sideWidth = !hasSide
+          ? 0.0
+          : sideCollapsed
+          ? _kDesktopCollapsedSideWidth
+          : clampDouble(
+              contentWidth * 0.28,
+              _kDesktopSideMinWidth,
+              _kDesktopSideMaxWidth,
+            );
+      final sideGap = hasSide && !sideCollapsed ? 16.0 : 0.0;
+      final leftWidth = math.max(0.0, contentWidth - sideWidth - sideGap);
+      final playerHeight = fullScreen
+          ? contentHeight
+          : math.min(
+              leftWidth / Style.aspectRatio16x9,
+              contentHeight * 0.62,
+            );
+
+      return Padding(
+        padding: fullScreen ? EdgeInsets.zero : padding,
+        child: MiniScaffold(
+          key: videoDetailController.childKey,
+          body: Stack(
+            fit: StackFit.expand,
+            children: [
+              Positioned.fill(
+                child: ColoredBox(color: colorScheme.surface),
+              ),
+              Positioned(
+                left: 0,
+                top: 0,
+                width: fullScreen ? contentWidth : leftWidth,
+                height: fullScreen ? contentHeight : playerHeight,
+                child: videoPlayer(),
+              ),
+              if (!fullScreen && hasSide)
+                Positioned(
+                  left: leftWidth + sideGap,
+                  top: 0,
+                  width: sideWidth,
+                  height: contentHeight,
+                  child: _buildDesktopSidePanel(
+                    hasSeason: hasSeason,
+                    hasRelated: hasRelated,
+                  ),
+                ),
+              if (!fullScreen)
+                Positioned(
+                  left: 0,
+                  top: playerHeight,
+                  width: leftWidth,
+                  height: math.max(0.0, contentHeight - playerHeight),
+                  child: _buildDesktopLeftContent(),
+                ),
+            ],
+          ),
+        ),
+      );
+    });
+  }
+
+  Widget _buildDesktopLeftContent() {
+    return CustomScrollView(
+      key: const PageStorageKey('desktopVideoLeft'),
+      controller: videoDetailController.effectiveIntroScrollCtr,
+      physics: platformClampingPhysics,
+      slivers: [
+        if (videoDetailController.isFileSource)
+          const SliverPadding(
+            padding: EdgeInsets.only(top: 7, bottom: 12),
+            sliver: LocalIntroPanel(),
+          )
+        else if (videoDetailController.isUgc)
+          UgcIntroPanel(
+            key: videoIntroKey,
+            heroTag: heroTag,
+            showAiBottomSheet: showAiBottomSheet,
+            showEpisodes: showEpisodes,
+            onShowMemberPage: onShowMemberPage,
+            isPortrait: false,
+            expandable: true,
+            hideSeasonInIntro: true,
+          )
+        else
+          PgcIntroPage(
+            key: videoIntroKey,
+            heroTag: heroTag,
+            showEpisodes: showEpisodes,
+            showIntroDetail: showIntroDetail,
+            isPortrait: false,
+            hideSeasonInIntro: true,
+          ),
+        if (videoDetailController.isPlayAll)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              child: _buildPlaylistBar(),
+            ),
+          ),
+        if (videoDetailController.showReply) ...[
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 12, 8, 0),
+              child: Row(
+                children: [
+                  const Text(
+                    '评论',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                  ),
+                  const Spacer(),
+                  TextButton.icon(
+                    style: Style.buttonStyle,
+                    onPressed: () {
+                      _videoReplyController.onReply(
+                        null,
+                        oid: _videoReplyController.oid,
+                        replyType: _videoReplyController.replyType,
+                      );
+                    },
+                    icon: const Icon(Icons.reply, size: 16),
+                    label: const Text('发表评论'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          videoReplyPanel(isNested: true, embedded: true),
+        ],
+        SliverToBoxAdapter(child: SizedBox(height: padding.bottom + 48)),
+      ],
+    );
+  }
+
+  Widget _buildDesktopSidePanel({
+    required bool hasSeason,
+    required bool hasRelated,
+  }) {
+    if (_desktopSideCollapsed.value) {
+      return Align(
+        alignment: Alignment.topCenter,
+        child: Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: IconButton(
+            tooltip: '展开侧栏',
+            icon: const Icon(Icons.chevron_left),
+            onPressed: () {
+              _desktopSideCollapsed.value = false;
+            },
+          ),
+        ),
+      );
+    }
+    final relatedCollapsed = _desktopRelatedCollapsed.value;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(
+          left: BorderSide(
+            color: colorScheme.outline.withValues(alpha: .12),
+          ),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            height: 44,
+            child: Row(
+              children: [
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Text(
+                    switch ((hasSeason, hasRelated)) {
+                      (true, true) => '选集与相关推荐',
+                      (true, false) => '选集',
+                      _ => '相关推荐',
+                    },
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                if (hasRelated && !hasSeason)
+                  IconButton(
+                    tooltip: relatedCollapsed ? '展开相关推荐' : '收起相关推荐',
+                    icon: Icon(
+                      relatedCollapsed ? Icons.expand_more : Icons.expand_less,
+                      size: 20,
+                    ),
+                    onPressed: () {
+                      _desktopRelatedCollapsed.value = !relatedCollapsed;
+                    },
+                  ),
+                IconButton(
+                  tooltip: '收起侧栏',
+                  icon: const Icon(Icons.chevron_right, size: 20),
+                  onPressed: () {
+                    _desktopSideCollapsed.value = true;
+                  },
+                ),
+              ],
+            ),
+          ),
+          Divider(
+            height: 1,
+            color: colorScheme.outline.withValues(alpha: .12),
+          ),
+          if (hasSeason)
+            Expanded(
+              flex: hasRelated && !relatedCollapsed ? 2 : 1,
+              child: seasonPanel,
+            ),
+          if (hasRelated) ...[
+            if (hasSeason) ...[
+              Divider(
+                height: 1,
+                color: colorScheme.outline.withValues(alpha: .12),
+              ),
+              SizedBox(
+                height: 38,
+                child: Row(
+                  children: [
+                    const SizedBox(width: 14),
+                    const Expanded(
+                      child: Text(
+                        '相关推荐',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: relatedCollapsed ? '展开相关推荐' : '收起相关推荐',
+                      icon: Icon(
+                        relatedCollapsed
+                            ? Icons.expand_more
+                            : Icons.expand_less,
+                        size: 20,
+                      ),
+                      onPressed: () {
+                        _desktopRelatedCollapsed.value = !relatedCollapsed;
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            if (!relatedCollapsed)
+              Expanded(
+                flex: hasSeason ? 3 : 1,
+                child: _buildDesktopRelatedScroll(),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDesktopRelatedScroll() {
+    return CustomScrollView(
+      key: const PageStorageKey('desktopVideoRelated'),
+      physics: platformAlwaysClampingPhysics,
+      slivers: [
+        RelatedVideoPanel(key: videoRelatedKey, heroTag: heroTag),
+      ],
+    );
+  }
+
+  Widget _buildPlaylistBar() {
+    return Material(
+      type: .transparency,
+      child: InkWell(
+        onTap: () => videoDetailController.showMediaListPanel(context),
+        borderRadius: const .all(.circular(14)),
+        child: Container(
+          height: 54,
+          padding: const .symmetric(horizontal: 16),
+          decoration: BoxDecoration(
+            color: colorScheme.secondaryContainer.withValues(alpha: 0.95),
+            borderRadius: const .all(.circular(14)),
+          ),
+          child: Row(
+            spacing: 10,
+            children: [
+              const Icon(Icons.playlist_play, size: 24),
+              Expanded(
+                child: Text(
+                  videoDetailController.watchLaterTitle,
+                  style: TextStyle(
+                    color: colorScheme.onSecondaryContainer,
+                    fontWeight: .bold,
+                    letterSpacing: 0.2,
+                  ),
+                ),
+              ),
+              const Icon(Icons.keyboard_arrow_up_rounded, size: 26),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -1454,38 +1787,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
         body: child,
         playlist: Padding(
           padding: .only(left: 12, right: 12, bottom: 12 + padding.bottom),
-          child: Material(
-            type: .transparency,
-            child: InkWell(
-              onTap: () => videoDetailController.showMediaListPanel(context),
-              borderRadius: const .all(.circular(14)),
-              child: Container(
-                height: 54,
-                padding: const .symmetric(horizontal: 16),
-                decoration: BoxDecoration(
-                  color: colorScheme.secondaryContainer.withValues(alpha: 0.95),
-                  borderRadius: const .all(.circular(14)),
-                ),
-                child: Row(
-                  spacing: 10,
-                  children: [
-                    const Icon(Icons.playlist_play, size: 24),
-                    Expanded(
-                      child: Text(
-                        videoDetailController.watchLaterTitle,
-                        style: TextStyle(
-                          color: colorScheme.onSecondaryContainer,
-                          fontWeight: .bold,
-                          letterSpacing: 0.2,
-                        ),
-                      ),
-                    ),
-                    const Icon(Icons.keyboard_arrow_up_rounded, size: 26),
-                  ],
-                ),
-              ),
-            ),
-          ),
+          child: _buildPlaylistBar(),
         ),
       );
     }
@@ -1585,11 +1887,13 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     );
   }
 
-  Widget videoReplyPanel({bool isNested = false}) => VideoReplyPanel(
-    key: videoReplyPanelKey,
-    isNested: isNested,
-    heroTag: heroTag,
-  );
+  Widget videoReplyPanel({bool isNested = false, bool embedded = false}) =>
+      VideoReplyPanel(
+        key: videoReplyPanelKey,
+        isNested: isNested,
+        embedded: embedded,
+        heroTag: heroTag,
+      );
 
   // ai总结
   void showAiBottomSheet() {

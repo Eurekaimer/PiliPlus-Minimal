@@ -2,7 +2,6 @@ import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/common/widgets/badge.dart';
 import 'package:PiliPlus/common/widgets/button/icon_button.dart';
 import 'package:PiliPlus/common/widgets/dialog/dialog.dart';
-import 'package:PiliPlus/common/widgets/icon/custom_icons.dart';
 import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
 import 'package:PiliPlus/common/widgets/image_viewer/hero.dart';
 import 'package:PiliPlus/common/widgets/sliver/sliver_constrained_cross_axis.dart';
@@ -36,6 +35,7 @@ class PgcIntroPage extends StatefulWidget {
   final ShowEpisodes showEpisodes;
   final ShowIntroDetail showIntroDetail;
   final bool isPortrait;
+  final bool hideSeasonInIntro;
 
   const PgcIntroPage({
     super.key,
@@ -43,6 +43,7 @@ class PgcIntroPage extends StatefulWidget {
     required this.showEpisodes,
     required this.showIntroDetail,
     required this.isPortrait,
+    this.hideSeasonInIntro = false,
   });
 
   @override
@@ -89,8 +90,11 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
           const SizedBox(height: 6),
           // 点赞收藏转发 布局样式2
           if (introController.isPgc) actionGrid(item.stat!, introController),
-          if (isPortrait ||
-              !videoDetailCtr.plPlayerController.horizontalSeasonPanel) ...[
+          if (!widget.hideSeasonInIntro &&
+              (isPortrait ||
+                  !videoDetailCtr
+                      .plPlayerController
+                      .horizontalSeasonPanel)) ...[
             // seasons
             if (item.hasSeasons)
               Padding(
@@ -453,12 +457,6 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
               semanticsLabel: '收藏',
               text: NumUtils.numFormat(stat.favorite),
             ),
-          ),
-          ActionItem(
-            icon: const Icon(CustomIcons.download),
-            onTap: () => videoDetailCtr.onDownload(context),
-            text: '缓存',
-            semanticsLabel: '缓存',
           ),
           Obx(
             () => ActionItem(

@@ -24,11 +24,13 @@ class VideoReplyPanel extends StatefulWidget {
     this.replyLevel = 1,
     required this.heroTag,
     required this.isNested,
+    this.embedded = false,
   });
 
   final int replyLevel;
   final String heroTag;
   final bool isNested;
+  final bool embedded;
 
   @override
   State<VideoReplyPanel> createState() => _VideoReplyPanelState();
@@ -70,6 +72,49 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    final header = SliverFloatingHeaderWidget(
+      backgroundColor: colorScheme.surface,
+      child: Padding(
+        padding: const .fromLTRB(12, 2.5, 6, 2.5),
+        child: Obx(() {
+          final sortType = controller.sortType.value;
+          return Row(
+            mainAxisAlignment: .spaceBetween,
+            children: [
+              Text(
+                sortType.desc,
+                style: const TextStyle(fontSize: 13),
+              ),
+              TextButton.icon(
+                style: Style.buttonStyle,
+                onPressed: controller.queryBySort,
+                icon: Icon(
+                  Icons.sort,
+                  size: 16,
+                  color: colorScheme.secondary,
+                ),
+                label: Text(
+                  sortType.descShort,
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: colorScheme.secondary,
+                  ),
+                ),
+              ),
+            ],
+          );
+        }),
+      ),
+    );
+    if (widget.embedded) {
+      return SliverMainAxisGroup(
+        slivers: [
+          header,
+          Obx(() => _buildBody(controller.loadingState.value)),
+          const SliverToBoxAdapter(child: SizedBox(height: 12)),
+        ],
+      );
+    }
     return fabAnimWrapper(
       child: refreshIndicator(
         onRefresh: controller.onRefresh,
@@ -80,40 +125,7 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
             physics: const AlwaysScrollableScrollPhysics(),
             key: const PageStorageKey(_VideoReplyPanelState),
             slivers: [
-              SliverFloatingHeaderWidget(
-                backgroundColor: colorScheme.surface,
-                child: Padding(
-                  padding: const .fromLTRB(12, 2.5, 6, 2.5),
-                  child: Obx(() {
-                    final sortType = controller.sortType.value;
-                    return Row(
-                      mainAxisAlignment: .spaceBetween,
-                      children: [
-                        Text(
-                          sortType.desc,
-                          style: const TextStyle(fontSize: 13),
-                        ),
-                        TextButton.icon(
-                          style: Style.buttonStyle,
-                          onPressed: controller.queryBySort,
-                          icon: Icon(
-                            Icons.sort,
-                            size: 16,
-                            color: colorScheme.secondary,
-                          ),
-                          label: Text(
-                            sortType.descShort,
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: colorScheme.secondary,
-                            ),
-                          ),
-                        ),
-                      ],
-                    );
-                  }),
-                ),
-              ),
+              header,
               Obx(() => _buildBody(controller.loadingState.value)),
             ],
           ),

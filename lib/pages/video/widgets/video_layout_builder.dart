@@ -81,7 +81,11 @@ class _LayoutBuilderElement
         lastLayoutInfo.theme == layoutInfo.theme &&
         lastLayoutInfo.padding == layoutInfo.padding &&
         lastLayoutInfo.layoutType == layoutInfo.layoutType &&
-        lastLayoutInfo.isVertical == layoutInfo.isVertical;
+        lastLayoutInfo.isVertical == layoutInfo.isVertical &&
+        lastLayoutInfo.minWidth == layoutInfo.minWidth &&
+        lastLayoutInfo.maxWidth == layoutInfo.maxWidth &&
+        lastLayoutInfo.minHeight == layoutInfo.minHeight &&
+        lastLayoutInfo.maxHeight == layoutInfo.maxHeight;
   }
 
   VideoLayoutConstraints? _lastLayoutInfo;

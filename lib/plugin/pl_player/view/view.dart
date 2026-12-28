@@ -370,6 +370,8 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
     _doubleTapGestureRecognizer.dispose();
     _scaleGestureRecognizer.dispose();
     _brightnessListener?.cancel();
+    _brightnessTimer?.cancel();
+    _brightnessTimer = null;
     _resetSubPaddingIfNeeded();
     _controlsListener?.cancel();
     _transformationController.dispose();

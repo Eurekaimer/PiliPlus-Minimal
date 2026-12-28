@@ -283,19 +283,6 @@ class HeaderControlState extends State<HeaderControl>
                     leading: const Icon(Icons.note_alt_outlined, size: 20),
                     title: const Text('查看笔记', style: titleStyle),
                   ),
-                if (!isFileSource)
-                  ListTile(
-                    dense: true,
-                    onTap: () {
-                      Get.back();
-                      videoDetailCtr.onDownload(this.context);
-                    },
-                    leading: const Icon(
-                      MdiIcons.folderDownloadOutline,
-                      size: 20,
-                    ),
-                    title: const Text('离线缓存', style: titleStyle),
-                  ),
                 if (widget.videoDetailCtr.cover.value.isNotEmpty)
                   ListTile(
                     dense: true,
@@ -1846,17 +1833,6 @@ class HeaderControlState extends State<HeaderControl>
               selectStatus: introController.hasFav.value,
               semanticsLabel: '收藏',
             ),
-          ),
-        ),
-        SizedBox(
-          width: btnWidth,
-          height: btnHeight,
-          child: ActionItem(
-            expand: false,
-            icon: const Icon(CustomIcons.download, color: Colors.white),
-            onTap: () => videoDetailCtr.onDownload(context),
-            text: '缓存',
-            semanticsLabel: '缓存',
           ),
         ),
         SizedBox(

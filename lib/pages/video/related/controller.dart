@@ -19,6 +19,13 @@ class RelatedController
   }
 
   @override
-  Future<LoadingState<List<HotVideoItemModel>?>> customGetData() =>
-      VideoHttp.relatedVideoList(bvid: bvid);
+  Future<LoadingState<List<HotVideoItemModel>?>> customGetData() async {
+    final res = await VideoHttp.relatedVideoList(bvid: bvid);
+    if (res case Success(:final response)) {
+      response?.removeWhere(
+        (e) => e.isLive == true || e.bvid == null || e.bvid!.isEmpty,
+      );
+    }
+    return res;
+  }
 }

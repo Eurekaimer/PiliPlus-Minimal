@@ -7,7 +7,6 @@ import 'package:PiliPlus/common/widgets/animated_height.dart';
 import 'package:PiliPlus/common/widgets/dialog/dialog.dart';
 import 'package:PiliPlus/common/widgets/expandable.dart';
 import 'package:PiliPlus/common/widgets/gesture/tap_gesture_recognizer.dart';
-import 'package:PiliPlus/common/widgets/icon/custom_icons.dart';
 import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
 import 'package:PiliPlus/common/widgets/pendant_avatar.dart';
 import 'package:PiliPlus/common/widgets/scroll_physics.dart'
@@ -61,6 +60,7 @@ class UgcIntroPanel extends StatefulWidget {
     required this.showAiBottomSheet,
     required this.showEpisodes,
     required this.onShowMemberPage,
+    this.hideSeasonInIntro = false,
   });
 
   final String heroTag;
@@ -69,6 +69,7 @@ class UgcIntroPanel extends StatefulWidget {
   final Function showAiBottomSheet;
   final ShowEpisodes showEpisodes;
   final ValueChanged<int> onShowMemberPage;
+  final bool hideSeasonInIntro;
 
   @override
   State<UgcIntroPanel> createState() => _UgcIntroPanelState();
@@ -175,6 +176,7 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
 
     Widget? season, part;
     if (!isLoading &&
+        !widget.hideSeasonInIntro &&
         (isPortrait ||
             !videoDetailCtr.plPlayerController.horizontalSeasonPanel)) {
       if (videoDetail.hasSeason) {
@@ -515,12 +517,6 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
               semanticsLabel: '收藏',
               text: !isLoading ? NumUtils.numFormat(stat!.favorite) : null,
             ),
-          ),
-          ActionItem(
-            icon: const Icon(CustomIcons.download),
-            onTap: () => videoDetailCtr.onDownload(context),
-            text: '缓存',
-            semanticsLabel: '缓存',
           ),
           Obx(
             () => ActionItem(

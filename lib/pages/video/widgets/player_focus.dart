@@ -34,12 +34,23 @@ class PlayerFocus extends StatelessWidget {
   final ValueGetter<bool>? onSkipSegment;
   final VoidCallback? onRefresh;
 
-  static bool _shouldHandle(LogicalKeyboardKey logicalKey) {
-    return logicalKey == LogicalKeyboardKey.tab ||
-        logicalKey == LogicalKeyboardKey.arrowLeft ||
-        logicalKey == LogicalKeyboardKey.arrowRight ||
-        logicalKey == LogicalKeyboardKey.arrowUp ||
-        logicalKey == LogicalKeyboardKey.arrowDown;
+  static bool _isEditingText() {
+    final context = FocusManager.instance.primaryFocus?.context;
+    if (context == null) return false;
+    var isEditing = false;
+    context.visitAncestorElements((element) {
+      switch (element.widget.runtimeType.toString()) {
+        case 'EditableText':
+        case 'RichTextField':
+        case 'TextField':
+        case 'CupertinoTextField':
+        case 'TextFormField':
+          isEditing = true;
+          return false;
+      }
+      return true;
+    });
+    return isEditing;
   }
 
   @override
@@ -47,11 +58,9 @@ class PlayerFocus extends StatelessWidget {
     return Focus(
       autofocus: true,
       onKeyEvent: (node, event) {
-        final handled = _handleKey(context, event);
-        if (handled || _shouldHandle(event.logicalKey)) {
-          return KeyEventResult.handled;
-        }
-        return KeyEventResult.ignored;
+        return _handleKey(context, event)
+            ? KeyEventResult.handled
+            : KeyEventResult.ignored;
       },
       child: child,
     );
@@ -98,17 +107,84 @@ class PlayerFocus extends StatelessWidget {
     }
   }
 
+  // 输入框失焦或组合键按下时，结束之前由播放器快捷键启动的长按状态
+  void _cancelActiveKeyPress(LogicalKeyboardKey key) {
+    final ctr = plPlayerController;
+    if (key == LogicalKeyboardKey.arrowLeft) {
+      if (ctr.longPressTimer != null || ctr.isSeeking.value) {
+        ctr.cancelLongPressTimer();
+        if (hasPlayer) {
+          ctr.multiBackwardEnd();
+        }
+      }
+    } else if (key == LogicalKeyboardKey.arrowRight) {
+      if (ctr.longPressTimer != null || ctr.longPressStatus.value) {
+        ctr.cancelLongPressTimer();
+        if (hasPlayer && ctr.longPressStatus.value) {
+          ctr.setLongPressStatus(false);
+        }
+      }
+    } else if (key == LogicalKeyboardKey.arrowUp ||
+        key == LogicalKeyboardKey.arrowDown) {
+      ctr.cancelLongPressTimer();
+    }
+  }
+
   bool _handleKey(BuildContext context, KeyEvent event) {
     final key = event.logicalKey;
+    final keyboard = HardwareKeyboard.instance;
 
-    final isKeyQ = key == LogicalKeyboardKey.keyQ;
-    if (isKeyQ || key == LogicalKeyboardKey.keyR) {
-      if (HardwareKeyboard.instance.isMetaPressed) {
-        if (isKeyQ && Platform.isMacOS) {
-          exit(0);
+    // macOS 上保留 Cmd+Q 退出应用
+    if (key == LogicalKeyboardKey.keyQ &&
+        keyboard.isMetaPressed &&
+        Platform.isMacOS) {
+      if (event is KeyDownEvent) {
+        exit(0);
+      }
+      return true;
+    }
+
+    // 输入框/输入法获得焦点时不响应普通字符及方向键快捷键
+    if (_isEditingText()) {
+      if (event is KeyUpEvent) {
+        _cancelActiveKeyPress(key);
+      }
+      return false;
+    }
+
+    // 不覆盖系统及页面级组合键（如 Alt+Left 返回、Ctrl+K 搜索、Ctrl+Space 切输入法）
+    if (keyboard.isControlPressed ||
+        keyboard.isAltPressed ||
+        keyboard.isMetaPressed) {
+      if (event is KeyUpEvent) {
+        _cancelActiveKeyPress(key);
+      }
+      return false;
+    }
+
+    if (key == LogicalKeyboardKey.escape) {
+      if (plPlayerController.isDesktopPip) {
+        if (event is KeyDownEvent) {
+          plPlayerController.exitDesktopPip();
         }
         return true;
       }
+      if (isFullScreen) {
+        if (event is KeyDownEvent) {
+          if (plPlayerController.controlsLock.value) {
+            plPlayerController
+              ..controlsLock.value = false
+              ..showControls.value = false;
+          }
+          plPlayerController.triggerFullScreen(status: false);
+        }
+        return true;
+      }
+      return false;
+    }
+
+    final isKeyQ = key == LogicalKeyboardKey.keyQ;
+    if (isKeyQ || key == LogicalKeyboardKey.keyR) {
       if (event is KeyDownEvent) {
         if (plPlayerController.isLive) {
           onRefresh?.call();
@@ -131,7 +207,7 @@ class PlayerFocus extends StatelessWidget {
       return true;
     }
 
-    if (key == .arrowLeft) {
+    if (key == LogicalKeyboardKey.arrowLeft) {
       if (!plPlayerController.isLive) {
         if (event is KeyDownEvent) {
           if (hasPlayer) {
@@ -186,7 +262,7 @@ class PlayerFocus extends StatelessWidget {
     if (event is KeyDownEvent) {
       switch (key) {
         case LogicalKeyboardKey.space:
-          if (plPlayerController.isLive || canPlay!()) {
+          if (plPlayerController.isLive || (canPlay?.call() ?? false)) {
             if (hasPlayer) {
               plPlayerController.onDoubleTapCenter();
             }
@@ -202,7 +278,7 @@ class PlayerFocus extends StatelessWidget {
           }
           plPlayerController.triggerFullScreen(
             status: !isFullScreen,
-            inAppFullScreen: HardwareKeyboard.instance.isShiftPressed,
+            inAppFullScreen: keyboard.isShiftPressed,
           );
           return true;
 
@@ -265,7 +341,7 @@ class PlayerFocus extends StatelessWidget {
       if (!plPlayerController.isLive) {
         final isDigit1 = key == LogicalKeyboardKey.digit1;
         if (isDigit1 || key == LogicalKeyboardKey.digit2) {
-          if (HardwareKeyboard.instance.isShiftPressed && hasPlayer) {
+          if (keyboard.isShiftPressed && hasPlayer) {
             final speed = isDigit1 ? 1.0 : 2.0;
             if (speed != plPlayerController.playbackSpeed) {
               plPlayerController.setPlaybackSpeed(speed);
@@ -277,9 +353,6 @@ class PlayerFocus extends StatelessWidget {
 
         switch (key) {
           case LogicalKeyboardKey.keyW:
-            if (HardwareKeyboard.instance.isMetaPressed) {
-              return true;
-            }
             introController?.actionCoinVideo();
             return true;
 

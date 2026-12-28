@@ -213,6 +213,7 @@ class _VideoShotImageState extends State<VideoShotImage> {
   late Rect _dstRect;
   late RRect _rrect;
   ui.Image? _image;
+  bool _ownsImage = false;
 
   @override
   void initState() {
@@ -266,23 +267,37 @@ class _VideoShotImageState extends State<VideoShotImage> {
 
   void _loadImg() {
     final url = widget.url;
-    _image = widget.imageCache[url];
-    if (_image != null) {
+    final cached = widget.imageCache[url];
+    if (cached != null) {
+      _image = cached;
+      _ownsImage = false;
       _initSizeIfNeeded();
     } else if (!widget.imageCache.containsKey(url)) {
       widget.imageCache[url] = null;
       _getImg(url).then((image) {
-        if (image != null) {
-          if (widget.isMounted()) {
-            widget.imageCache[url] = image;
-          }
-          if (mounted) {
-            _image = image;
-            _initSizeIfNeeded();
-            setState(() {});
-          }
-        } else {
+        if (image == null) {
           widget.imageCache.remove(url);
+          return;
+        }
+        // 仅当缓存仍保留该占位项时才写入缓存；否则说明片源已切换或
+        // 控制器已清理，不能让晚到的异步结果重新占用 GPU 图片资源。
+        final cachedByOwner =
+            widget.isMounted() && widget.imageCache.containsKey(url);
+        if (cachedByOwner) {
+          widget.imageCache[url] = image;
+        }
+        if (mounted && widget.url == url) {
+          if (!identical(_image, image)) {
+            if (_ownsImage) {
+              _image?.dispose();
+            }
+            _image = image;
+            _ownsImage = !cachedByOwner;
+          }
+          _initSizeIfNeeded();
+          setState(() {});
+        } else if (!cachedByOwner) {
+          image.dispose();
         }
       });
     }
@@ -292,11 +307,26 @@ class _VideoShotImageState extends State<VideoShotImage> {
   void didUpdateWidget(VideoShotImage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.url != widget.url) {
+      if (_ownsImage) {
+        _image?.dispose();
+        _image = null;
+        _ownsImage = false;
+      }
       _loadImg();
     }
     if (oldWidget.x != widget.x || oldWidget.y != widget.y) {
       _setSrcRect(widget.imgXSize, widget.imgYSize);
     }
+  }
+
+  @override
+  void dispose() {
+    if (_ownsImage) {
+      _image?.dispose();
+      _image = null;
+      _ownsImage = false;
+    }
+    super.dispose();
   }
 
   late final _imgPaint = Paint()..filterQuality = FilterQuality.medium;

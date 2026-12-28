@@ -160,7 +160,7 @@ class _RenderLiveRoomLayout extends RenderBox
 
     final __isPortrait = size.isPortrait;
 
-    final background = this.background..layout(constraints);
+    final background = this.background..layout(BoxConstraints.tight(size));
     setOffset(background, .zero);
 
     final Size appBarSize;

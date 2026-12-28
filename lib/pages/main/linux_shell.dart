@@ -1296,6 +1296,7 @@ class _LinuxShellState extends State<LinuxShell> {
       child: FocusScope(
         node: _rightPaneScope,
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (!isPlayerFullScreen)
               Container(

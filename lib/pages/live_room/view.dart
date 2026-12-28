@@ -431,19 +431,23 @@ class _LiveRoomPageState extends State<LiveRoomPage>
         liveController.roomInfoH5.value?.roomInfo?.appBackground;
 
     if (appBackground != null && appBackground.isNotEmpty) {
-      return Opacity(
-        opacity: 0.6,
-        child: CachedNetworkImage(
-          fit: .cover,
-          gaplessPlayback: true,
-          imageUrl: ImageUtils.safeThumbnailUrl(appBackground, quality: 60),
+      return SizedBox.expand(
+        child: Opacity(
+          opacity: 0.6,
+          child: CachedNetworkImage(
+            fit: .cover,
+            gaplessPlayback: true,
+            imageUrl: ImageUtils.safeThumbnailUrl(appBackground, quality: 60),
+          ),
         ),
       );
     } else {
-      return ResizedImage.asset(
-        fit: .cover,
-        gaplessPlayback: true,
-        Assets.livingBackground,
+      return SizedBox.expand(
+        child: ResizedImage.asset(
+          fit: .cover,
+          gaplessPlayback: true,
+          Assets.livingBackground,
+        ),
       );
     }
   }
@@ -468,21 +472,28 @@ class _LiveRoomPageState extends State<LiveRoomPage>
       needDm = true;
     }
 
-    return LiveRoomLayout(
-      padding: padding,
-      appBar: _buildAppBar(isFullScreen),
-      chat: _buildChatWidget(isPP: isPP),
-      player: videoPlayerPanel(
-        isFullScreen,
-        alignment: alignment,
-        needDm: needDm,
-        isPipMode: isPipMode,
-      ),
-      input: _buildInputWidget(),
-      background: background,
-      isVertical: isVertical,
-      isPortrait: isPortrait,
-      isFullScreen: isFullScreen,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (_isEmbedded) {
+          isPortrait = constraints.maxWidth < constraints.maxHeight;
+        }
+        return LiveRoomLayout(
+          padding: padding,
+          appBar: _buildAppBar(isFullScreen),
+          chat: _buildChatWidget(isPP: isPP),
+          player: videoPlayerPanel(
+            isFullScreen,
+            alignment: alignment,
+            needDm: needDm,
+            isPipMode: isPipMode,
+          ),
+          input: _buildInputWidget(),
+          background: background,
+          isVertical: isVertical,
+          isPortrait: isPortrait,
+          isFullScreen: isFullScreen,
+        );
+      },
     );
   }
 

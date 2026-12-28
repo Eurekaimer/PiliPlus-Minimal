@@ -2,8 +2,6 @@
 
 import 'dart:async' show StreamSubscription;
 
-import 'package:PiliPlus/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:PiliPlus/common/widgets/view_safe_area.dart';
 import 'package:PiliPlus/grpc/bilibili/app/listener/v1.pbenum.dart'
     show PlaylistSource;
 import 'package:PiliPlus/http/search.dart';
@@ -15,8 +13,6 @@ import 'package:PiliPlus/pages/dynamics/widgets/vote.dart';
 import 'package:PiliPlus/pages/fan/view.dart';
 import 'package:PiliPlus/pages/follow/view.dart';
 import 'package:PiliPlus/pages/follow_type/followed/view.dart';
-import 'package:PiliPlus/pages/live/view.dart';
-import 'package:PiliPlus/pages/rank/view.dart';
 import 'package:PiliPlus/pages/subscription_detail/view.dart';
 import 'package:PiliPlus/pages/video/reply_reply/view.dart';
 import 'package:PiliPlus/utils/bili_utils.dart';
@@ -386,22 +382,6 @@ abstract final class PiliScheme {
               return true;
             }
             return false;
-          case 'livearea':
-            Get.to(
-              SimpleScaffold(
-                appBar: AppBar(title: const Text('直播')),
-                body: const ViewSafeArea.horizontal(child: LivePage()),
-              ),
-            );
-            return true;
-          case 'rank':
-            Get.to(
-              SimpleScaffold(
-                appBar: AppBar(title: const Text('排行榜')),
-                body: const ViewSafeArea.horizontal(child: RankPage()),
-              ),
-            );
-            return true;
           case 'login':
             Get.toNamed('/loginPage');
             return true;
@@ -849,13 +829,6 @@ abstract final class PiliScheme {
         launchURL();
         return false;
       case 'bubble' || 'tribee':
-        // https://www.bilibili.com/bubble/home/1
-        // https://www.bilibili.com/tribee/home/1
-        final id = uriDigitRegExp.firstMatch(path)?.group(1);
-        if (id != null) {
-          Get.toNamed('/bubble', arguments: {'id': id});
-          return true;
-        }
         launchURL();
         return false;
       case 'vote':

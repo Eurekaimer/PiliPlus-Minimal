@@ -11,7 +11,6 @@ import 'package:PiliPlus/http/loading_state.dart';
 import 'package:PiliPlus/models/common/mine_tab_type.dart';
 import 'package:PiliPlus/models/common/nav_bar_config.dart';
 import 'package:PiliPlus/pages/common/common_page.dart';
-import 'package:PiliPlus/pages/home/view.dart';
 import 'package:PiliPlus/pages/login/controller.dart';
 import 'package:PiliPlus/pages/main/controller.dart';
 import 'package:PiliPlus/pages/mine/controller.dart';
@@ -157,7 +156,7 @@ class _MediaPageState extends CommonPageState<MinePage>
         spacing: 5,
         mainAxisSize: .min,
         children: [
-          if (!_mainController.hasHome) ...[
+          if (!_mainController.hasHome)
             IconButton(
               iconSize: iconSize,
               padding: padding,
@@ -166,8 +165,6 @@ class _MediaPageState extends CommonPageState<MinePage>
               onPressed: () => Get.toNamed('/search'),
               icon: const Icon(Icons.search),
             ),
-            msgBadge(_mainController),
-          ],
           if (GStorage.reply != null)
             IconButton(
               iconSize: iconSize,

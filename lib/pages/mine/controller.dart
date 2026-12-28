@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:PiliPlus/common/widgets/icon/custom_icons.dart';
 import 'package:PiliPlus/common/widgets/view_safe_area.dart';
 import 'package:PiliPlus/http/fav.dart';
@@ -51,11 +53,6 @@ class MineController extends GetxController with AccountMixin {
       (Accounts.account.isNotEmpty && !Accounts.heartbeat.isLogin).obs;
 
   late final list = <MineAction>[
-    (
-      icon: CustomIcons.folderDownloadOutline,
-      title: '离线缓存',
-      onTap: () => Get.toNamed('/download'),
-    ),
     (
       icon: CustomIcons.history,
       title: '观看记录',
@@ -122,7 +119,9 @@ class MineController extends GetxController with AccountMixin {
     if (userInfoCache != null) {
       userInfo.value = userInfoCache;
       queryUserInfo();
-      tabCtr().forEach((ctr) => ctr.queryData());
+      if (!Platform.isLinux) {
+        tabCtr().forEach((ctr) => ctr.queryData());
+      }
     }
   }
 

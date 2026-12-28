@@ -20,6 +20,71 @@ import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
+List<SettingsModel> get linuxVideoSettings => [
+  NormalModel(
+    title: '默认画质',
+    leading: const Icon(Icons.video_settings_outlined),
+    getSubtitle: () =>
+        '当前画质：${VideoQuality.fromCode(Pref.defaultVideoQa).desc}',
+    onTap: _showVideoQaDialog,
+  ),
+  NormalModel(
+    title: '默认音质',
+    leading: const Icon(Icons.music_video_outlined),
+    getSubtitle: () =>
+        '当前音质：${AudioQuality.fromCode(Pref.defaultAudioQa).desc}',
+    onTap: _showAudioQaDialog,
+  ),
+  const SwitchModel(
+    title: '开启硬解',
+    subtitle: '以较低功耗播放视频，若异常卡死请关闭',
+    leading: Icon(Icons.flash_on_outlined),
+    setKey: SettingBoxKey.enableHA,
+    defaultVal: true,
+  ),
+  const SwitchModel(
+    title: '免登录1080P',
+    subtitle: '免登录查看1080P视频',
+    leading: Icon(Icons.hd_outlined),
+    setKey: SettingBoxKey.p1080,
+    defaultVal: true,
+  ),
+  NormalModel(
+    title: '硬解模式',
+    leading: const Icon(Icons.memory_outlined),
+    getSubtitle: () => '当前：${Pref.hardwareDecoding}（此项即mpv的--hwdec）',
+    onTap: _showHwDecDialog,
+  ),
+  NormalModel(
+    title: '首选解码格式',
+    leading: const Icon(Icons.movie_creation_outlined),
+    getSubtitle: () =>
+        '首选解码格式：${(Pref.preferCodecs.map((i) => i.name).join(","))}，请根据设备支持情况与需求调整',
+    onTap: _showCodecsDialog,
+  ),
+  NormalModel(
+    title: 'CDN 设置',
+    leading: const Icon(MdiIcons.cloudPlusOutline),
+    getSubtitle: () =>
+        '当前使用：${VideoUtils.cdnService.desc}，部分 CDN 可能失效，如无法播放请尝试切换',
+    onTap: _showCDNDialog,
+  ),
+  NormalModel(
+    title: '缓冲大小',
+    leading: const Icon(Icons.storage_outlined),
+    getSubtitle: () =>
+        '当前：${Pref.bufferSize}MB。点播视频的前向和后向缓冲区大小（此选项即mpv的--demuxer-max-bytes，--demuxer-max-back-bytes）',
+    onTap: _showBufferSizeDialog,
+  ),
+  NormalModel(
+    title: '缓冲时长',
+    leading: const Icon(Icons.av_timer),
+    getSubtitle: () =>
+        '当前：${Pref.bufferSec}s。点播视频的实际缓冲为大小与时长二者的最小值（此选项即mpv的--cache-secs）',
+    onTap: _showBufferSecDialog,
+  ),
+];
+
 List<SettingsModel> get videoSettings => [
   const SwitchModel(
     title: '开启硬解',

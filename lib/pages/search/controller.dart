@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:PiliPlus/common/widgets/dialog/dialog.dart';
 import 'package:PiliPlus/http/loading_state.dart';
@@ -60,8 +61,8 @@ class BaseSearchController extends GetxController {
 
   final recordSearchHistory = Pref.recordSearchHistory.obs;
   final searchSuggestion = Pref.searchSuggestion;
-  final enableTrending = Pref.enableTrending;
-  final enableSearchRcmd = Pref.enableSearchRcmd;
+  final enableTrending = !Platform.isLinux && Pref.enableTrending;
+  final enableSearchRcmd = !Platform.isLinux && Pref.enableSearchRcmd;
 
   @override
   void onInit() {

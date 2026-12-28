@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:PiliPlus/common/widgets/flutter/list_tile.dart';
 import 'package:PiliPlus/common/widgets/icon/custom_icons.dart';
 import 'package:PiliPlus/common/widgets/scaffold/simple_scaffold.dart';
@@ -5,14 +7,23 @@ import 'package:PiliPlus/common/widgets/view_safe_area.dart';
 import 'package:PiliPlus/common/widgets/view_sliver_safe_area.dart';
 import 'package:PiliPlus/http/login.dart';
 import 'package:PiliPlus/models/common/setting_type.dart';
+import 'package:PiliPlus/models/common/theme/theme_type.dart';
 import 'package:PiliPlus/pages/about/view.dart';
 import 'package:PiliPlus/pages/login/controller.dart';
+import 'package:PiliPlus/pages/rcmd/settings.dart';
 import 'package:PiliPlus/pages/setting/common_setting.dart';
+import 'package:PiliPlus/pages/setting/models/play_settings.dart';
+import 'package:PiliPlus/pages/setting/models/video_settings.dart';
 import 'package:PiliPlus/pages/setting/setting_layout.dart';
 import 'package:PiliPlus/pages/setting/widgets/multi_select_dialog.dart';
+import 'package:PiliPlus/pages/setting/widgets/popup_item.dart';
 import 'package:PiliPlus/pages/webdav/view.dart';
 import 'package:PiliPlus/utils/accounts.dart';
 import 'package:PiliPlus/utils/accounts/account.dart';
+import 'package:PiliPlus/utils/storage.dart';
+import 'package:PiliPlus/utils/storage_key.dart';
+import 'package:PiliPlus/utils/storage_pref.dart';
+import 'package:PiliPlus/utils/theme_utils.dart';
 import 'package:PiliPlus/utils/utils.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
@@ -109,6 +120,9 @@ class _SettingPageState extends State<SettingPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (Platform.isLinux) {
+      return _buildLinuxSettings(context);
+    }
     return SimpleScaffold(
       appBar: AppBar(title: _isPortrait ? const Text('设置') : Text(_type.title)),
       body: ViewSafeArea.horizontal(
@@ -131,6 +145,72 @@ class _SettingPageState extends State<SettingPage> {
   void dispose() {
     _noAccount.close();
     super.dispose();
+  }
+
+  Widget _buildLinuxSettings(BuildContext context) {
+    final theme = Theme.of(context);
+    return SimpleScaffold(
+      appBar: AppBar(title: const Text('设置')),
+      body: ViewSafeArea.horizontal(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 760),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(8, 8, 8, 32),
+              children: [
+                _buildSectionTitle(theme, '推荐'),
+                ListTile(
+                  leading: const Icon(Icons.explore_outlined),
+                  title: Text('推荐设置', style: theme.textTheme.titleMedium),
+                  subtitle: Text(
+                    '推荐来源、模式、过滤、去重与兴趣偏好',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: theme.colorScheme.outline,
+                    ),
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Get.to(() => const RcmdSettingsPage()),
+                ),
+                _buildSectionTitle(theme, '外观'),
+                PopupListTile<ThemeType>(
+                  leading: const Icon(Icons.brightness_6_outlined),
+                  title: Text('主题模式', style: theme.textTheme.titleMedium),
+                  value: () {
+                    final value = Pref.themeType;
+                    return (value, value.label);
+                  },
+                  itemBuilder: (_) => enumItemBuilder(ThemeType.values),
+                  onSelected: (value, setState) {
+                    GStorage.setting.put(SettingBoxKey.themeMode, value.index);
+                    Get.changeThemeMode(
+                      ThemeUtils.themeMode = value.toThemeMode,
+                    );
+                    setState();
+                  },
+                ),
+                _buildSectionTitle(theme, '播放'),
+                ...linuxPlaySettings.map((item) => item.widget),
+                _buildSectionTitle(theme, '音视频'),
+                ...linuxVideoSettings.map((item) => item.widget),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSectionTitle(ThemeData theme, String title) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+      child: Text(
+        title,
+        style: theme.textTheme.labelLarge?.copyWith(
+          color: theme.colorScheme.outline,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
   }
 
   void _toPage(SettingType type) {

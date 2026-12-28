@@ -29,6 +29,90 @@ import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
+List<SettingsModel> get linuxPlaySettings => [
+  NormalModel(
+    onTap: (context, setState) => Get.toNamed('/playSpeedSet'),
+    leading: const Icon(Icons.speed_outlined),
+    title: '倍速设置',
+    subtitle: '设置视频播放速度',
+  ),
+  const SwitchModel(
+    title: '自动播放',
+    subtitle: '进入详情页自动播放',
+    leading: Icon(Icons.motion_photos_auto_outlined),
+    setKey: SettingBoxKey.autoPlayEnable,
+    defaultVal: false,
+  ),
+  const SwitchModel(
+    title: '启用键盘控制',
+    leading: Icon(Icons.keyboard_alt_outlined),
+    setKey: SettingBoxKey.keyboardControl,
+    defaultVal: true,
+  ),
+  const SwitchModel(
+    title: '双击快退/快进',
+    subtitle: '左侧双击快退/右侧双击快进，关闭则双击均为暂停/播放',
+    leading: Icon(Icons.touch_app_outlined),
+    setKey: SettingBoxKey.enableQuickDouble,
+    defaultVal: true,
+  ),
+  getVideoFilterSelectModel(
+    title: '双击快进/快退时长',
+    suffix: 's',
+    key: SettingBoxKey.fastForBackwardDuration,
+    values: [5, 10, 15],
+    defaultValue: 10,
+    isFilter: false,
+  ),
+  const SwitchModel(
+    title: '滚轮调节音量',
+    leading: Icon(Icons.mouse_outlined),
+    setKey: SettingBoxKey.enableScrollVolume,
+    defaultVal: true,
+  ),
+  NormalModel(
+    title: '最高音量',
+    leading: const Icon(Icons.volume_up),
+    getSubtitle: () => '当前:「${(Pref.maxVolume * 100).toStringAsFixed(0)}%」',
+    onTap: _showMaxVolumeDialog,
+  ),
+  NormalModel(
+    title: '自动启用字幕',
+    leading: const Icon(Icons.closed_caption_outlined),
+    getSubtitle: () => '当前选择偏好：${Pref.subtitlePreferenceV2.desc}',
+    onTap: _showSubtitleDialog,
+  ),
+  NormalModel(
+    title: '默认全屏方向',
+    leading: const Icon(Icons.open_with_outlined),
+    getSubtitle: () => '当前全屏方向：${Pref.fullScreenMode.desc}',
+    onTap: _showFullScreenModeDialog,
+  ),
+  PopupModel(
+    title: '播放顺序',
+    leading: const Icon(Icons.repeat),
+    value: () => Pref.playRepeat,
+    items: PlayRepeat.values,
+    onSelected: (value, setState) => GStorage.video
+        .put(VideoBoxKey.playRepeat, value.index)
+        .whenComplete(setState),
+  ),
+  const SwitchModel(
+    title: '自动全屏',
+    subtitle: '视频开始播放时进入全屏',
+    leading: Icon(Icons.fullscreen_outlined),
+    setKey: SettingBoxKey.enableAutoEnter,
+    defaultVal: false,
+  ),
+  const SwitchModel(
+    title: '自动退出全屏',
+    subtitle: '视频结束播放时退出全屏',
+    leading: Icon(Icons.fullscreen_exit_outlined),
+    setKey: SettingBoxKey.enableAutoExit,
+    defaultVal: true,
+  ),
+];
+
 List<SettingsModel> get playSettings => [
   NormalModel(
     onTap: (context, setState) => Get.toNamed('/playSpeedSet'),

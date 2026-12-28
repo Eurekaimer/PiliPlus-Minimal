@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math';
 
 import 'package:PiliPlus/http/api.dart';
@@ -22,7 +23,7 @@ class HomeController extends GetxController
   RxBool? showTopBar;
   late final bool hideTopBar;
 
-  bool enableSearchWord = Pref.enableSearchWord;
+  bool enableSearchWord = !Platform.isLinux && Pref.enableSearchWord;
   late final RxString defaultSearch = ''.obs;
   late int lateCheckSearchAt = 0;
 
@@ -63,9 +64,19 @@ class HomeController extends GetxController
   Future<void> showRefresh() => controller.showRefresh();
 
   void setTabConfig() {
+    if (Platform.isLinux) {
+      this.tabs = const [HomeTabType.rcmd];
+      tabController = TabController(initialIndex: 0, length: 1, vsync: this);
+      return;
+    }
     final tabs = GStorage.setting.get(SettingBoxKey.tabBarSort) as List?;
     if (tabs != null) {
-      this.tabs = tabs.map((i) => HomeTabType.values[i]).toList();
+      final valid = tabs
+          .whereType<int>()
+          .where((i) => i >= 0 && i < HomeTabType.values.length)
+          .map((i) => HomeTabType.values[i])
+          .toList();
+      this.tabs = valid.isEmpty ? HomeTabType.values : valid;
     } else {
       this.tabs = HomeTabType.values;
     }

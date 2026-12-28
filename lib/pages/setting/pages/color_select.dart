@@ -358,7 +358,7 @@ class _Preview extends StatelessWidget {
           ),
         ),
         DefaultTabController(
-          initialIndex: 1,
+          initialIndex: 0,
           length: HomeTabType.values.length,
           child: SizedBox(
             height: 42,

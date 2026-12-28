@@ -49,6 +49,7 @@ abstract final class SettingBoxKey {
       continuePlayInBackground = 'continuePlayInBackground',
       appRcmd = 'appRcmd',
       rcmdSource = 'rcmdSource',
+      feedPreferences = 'feedPreferences',
       enableSaveLastData = 'enableSaveLastData',
       minDurationForRcmd = 'minDurationForRcmd',
       minPlayForRcmd = 'minPlayForRcmd',
@@ -266,6 +267,7 @@ abstract final class LocalCacheKey {
   static const String historyPause = 'historyPause',
       blackMids = 'blackMids',
       danmakuFilterRules = 'danmakuFilterRules',
+      feedAccountState = 'feedAccountState',
       mixinKey = 'mixinKey',
       timeStamp = 'timeStamp';
 }

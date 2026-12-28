@@ -234,16 +234,7 @@ class Request {
       );
     }
 
-    // 日志拦截器 输出请求、响应内容
-    if (kDebugMode) {
-      dio.interceptors.add(
-        LogInterceptor(
-          request: false,
-          requestHeader: false,
-          responseHeader: false,
-        ),
-      );
-    }
+    // Signed request URLs can contain account credentials even without headers.
 
     dio
       ..transformer = BackgroundTransformer()

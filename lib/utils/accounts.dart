@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:PiliPlus/http/init.dart';
 import 'package:PiliPlus/models/common/account_type.dart';
 import 'package:PiliPlus/pages/mine/controller.dart';
@@ -12,6 +14,16 @@ abstract final class Accounts {
     AccountType.values.length,
     AnonymousAccount(),
   );
+  static final StreamController<void> _accountChanges =
+      StreamController<void>.broadcast();
+
+  /// 账号模式变更通知（切换/退出/导入账号后触发）。
+  static Stream<void> get accountChanges => _accountChanges.stream;
+
+  static void _notifyAccountChanges() {
+    if (!_accountChanges.isClosed) _accountChanges.add(null);
+  }
+
   static bool get isMainVip => Pref.userInfoCache?.vipStatus == 1;
   static bool get isVideoVip => main == video ? isMainVip : true;
   static Account get main => accountMode[AccountType.main.index];
@@ -55,6 +67,7 @@ abstract final class Accounts {
     }
     await AnonymousAccount().delete();
     Request.buvidActive(AnonymousAccount());
+    _notifyAccountChanges();
   }
 
   static Future<void> deleteAll(Set<Account> accounts) async {
@@ -68,6 +81,7 @@ abstract final class Accounts {
     if (isLoginMain && !Accounts.main.isLogin) {
       await LoginUtils.onLogoutMain();
     }
+    _notifyAccountChanges();
   }
 
   static Future<void> set(AccountType key, Account account) async {
@@ -75,6 +89,7 @@ abstract final class Accounts {
     accountMode[key.index] = account..type.add(key);
     await Future.wait([?account.onChange(), ?oldAccount.onChange()]);
     if (!account.activated) await Request.buvidActive(account);
+    _notifyAccountChanges();
     switch (key) {
       case AccountType.main:
         await (account.isLogin
@@ -100,6 +115,7 @@ abstract final class Accounts {
     );
     await Accounts.account.putAll(res);
     await Accounts.refresh();
+    _notifyAccountChanges();
     MineController.anonymity.value = !Accounts.heartbeat.isLogin;
     if (Accounts.main.isLogin) {
       await LoginUtils.onLoginMain();

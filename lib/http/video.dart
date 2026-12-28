@@ -28,6 +28,7 @@ import 'package:PiliPlus/models_new/video/video_play_info/data.dart';
 import 'package:PiliPlus/models_new/video/video_relation/data.dart';
 import 'package:PiliPlus/models_new/video/video_shot/data.dart';
 import 'package:PiliPlus/utils/accounts.dart';
+import 'package:PiliPlus/utils/accounts/account.dart';
 import 'package:PiliPlus/utils/app_sign.dart';
 import 'package:PiliPlus/utils/extension/string_ext.dart';
 import 'package:PiliPlus/utils/global_data.dart';
@@ -59,7 +60,12 @@ abstract final class VideoHttp {
     required int ps,
     required int freshIdx,
     bool desktop = false,
+    int? freshType,
+    bool useLoginAccount = true,
   }) async {
+    final account = useLoginAccount
+        ? Accounts.get(AccountType.recommend)
+        : AnonymousAccount();
     final Map<String, Object> params;
     if (desktop) {
       params = <String, Object>{
@@ -68,7 +74,7 @@ abstract final class VideoHttp {
         'ps': ps,
         'fresh_idx': freshIdx,
         // 0 初次进入、3 下拉刷新、4 加载更多
-        'fresh_type': freshIdx == 0 ? 0 : 4,
+        'fresh_type': freshType ?? (freshIdx == 0 ? 0 : 4),
         'x_num': 3,
         'y_num': 4,
         'pc_wx_install': 0,
@@ -85,58 +91,51 @@ abstract final class VideoHttp {
         'fresh_type': 4,
       };
     }
-    final res = await Request().get(
-      Api.recommendListWeb,
-      queryParameters: await WbiSign.makSign(params),
-    );
-    if (res.data['code'] == 0) {
-      List<RcmdVideoItemModel> list = <RcmdVideoItemModel>[];
-      for (final i in res.data['data']['item']) {
-        //过滤掉live与ad，以及拉黑用户
-        if (_filterWebRcmd(i)) continue;
-        final videoItem = RcmdVideoItemModel.fromJson(i);
-        if (!RecommendFilter.filterWithExempt(videoItem)) {
-          list.add(videoItem);
-        }
+    try {
+      final res = await Request().get(
+        Api.recommendListWeb,
+        queryParameters: await WbiSign.makSign(params),
+        options: Options(extra: {'account': account}),
+      );
+      final data = res.data;
+      if (data is! Map) {
+        return const Error('推荐响应格式异常');
       }
-      return Success(list);
-    } else {
-      return Error(res.data['message']);
+      if (data['code'] == 0) {
+        final items = data['data']?['item'];
+        final list = <RcmdVideoItemModel>[];
+        if (items is List) {
+          for (final raw in items) {
+            if (raw is! Map) continue;
+            try {
+              list.add(
+                RcmdVideoItemModel.fromJson(Map<String, dynamic>.from(raw)),
+              );
+            } catch (_) {
+              // 单个异常卡片不能阻塞整页推荐。
+            }
+          }
+        }
+        return Success(list);
+      } else {
+        return Error(
+          data['message']?.toString(),
+          code: int.tryParse('${data['code']}'),
+        );
+      }
+    } catch (e) {
+      return Error(e.toString());
     }
-  }
-
-  static bool _filterWebRcmd(dynamic i) {
-    if (i['goto'] != 'av') return true;
-    if (i['owner'] != null &&
-        GlobalData().blackMids.contains(i['owner']['mid'])) {
-      return true;
-    }
-    return false;
-  }
-
-  static bool _filterAppRcmd(dynamic i) {
-    if (i['card_goto'] == 'ad_av' ||
-        i['card_goto'] == 'ad_web_s' ||
-        i['ad_info'] != null ||
-        i['can_play'] != 1) {
-      return true;
-    }
-    if (i['args'] != null &&
-        GlobalData().blackMids.contains(i['args']['up_id'])) {
-      return true;
-    }
-    if (enableFilter &&
-        i['args']?['tname'] != null &&
-        zoneRegExp.hasMatch(i['args']['tname'])) {
-      return true;
-    }
-    return false;
   }
 
   // 添加额外的loginState变量模拟未登录状态
   static Future<LoadingState<List<RcmdVideoItemAppModel>>> rcmdVideoListApp({
     required int freshIdx,
+    bool useLoginAccount = true,
   }) async {
+    final account = useLoginAccount
+        ? Accounts.get(AccountType.recommend)
+        : AnonymousAccount();
     final params = {
       'build': 8430300,
       'c_locale': 'zh_CN',
@@ -166,38 +165,55 @@ abstract final class VideoHttp {
       'statistics': Constants.statisticsApp,
       'voice_balance': 0,
     };
-    final res = await Request().get(
-      Api.recommendListApp,
-      queryParameters: params,
-      options: Options(
-        headers: {
-          'buvid': Accounts.get(.recommend).buvid,
-          'fp_local': '1111111111111111111111111111111111111111111111111111111111111111',
-          'fp_remote': '1111111111111111111111111111111111111111111111111111111111111111',
-          'session_id': '11111111',
-          'env': 'prod',
-          'app-key': 'android_hd',
-          'User-Agent': Constants.userAgent,
-          'x-bili-trace-id': Constants.traceId,
-          'x-bili-aurora-eid': '',
-          'x-bili-aurora-zone': '',
-          'bili-http-engine': 'cronet',
-        },
-      ),
-    );
-    if (res.data['code'] == 0) {
-      final list = <RcmdVideoItemAppModel>[];
-      for (final i in res.data['data']['items']) {
-        // 屏蔽推广和拉黑用户
-        if (_filterAppRcmd(i)) continue;
-        final videoItem = RcmdVideoItemAppModel.fromJson(i);
-        if (!RecommendFilter.filterWithExempt(videoItem)) {
-          list.add(videoItem);
-        }
+    try {
+      final res = await Request().get(
+        Api.recommendListApp,
+        queryParameters: params,
+        options: Options(
+          extra: {'account': account},
+          headers: {
+            'buvid': account.buvid,
+            'fp_local': '1111111111111111111111111111111111111111111111111111111111111111',
+            'fp_remote': '1111111111111111111111111111111111111111111111111111111111111111',
+            'session_id': '11111111',
+            'env': 'prod',
+            'app-key': 'android_hd',
+            'User-Agent': Constants.userAgent,
+            'x-bili-trace-id': Constants.traceId,
+            'x-bili-aurora-eid': '',
+            'x-bili-aurora-zone': '',
+            'bili-http-engine': 'cronet',
+          },
+        ),
+      );
+      final data = res.data;
+      if (data is! Map) {
+        return const Error('推荐响应格式异常');
       }
-      return Success(list);
-    } else {
-      return Error(res.data['message']);
+      if (data['code'] == 0) {
+        final items = data['data']?['items'];
+        final list = <RcmdVideoItemAppModel>[];
+        if (items is List) {
+          for (final raw in items) {
+            if (raw is! Map) continue;
+            try {
+              list.add(
+                RcmdVideoItemAppModel.fromJson(Map<String, dynamic>.from(raw)),
+              );
+            } catch (_) {
+              // 单个异常卡片不能阻塞整页推荐。
+            }
+          }
+        }
+        return Success(list);
+      } else {
+        return Error(
+          data['message']?.toString(),
+          code: int.tryParse('${data['code']}'),
+        );
+      }
+    } catch (e) {
+      return Error(e.toString());
     }
   }
 

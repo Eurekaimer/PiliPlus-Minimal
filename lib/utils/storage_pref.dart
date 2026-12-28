@@ -995,8 +995,10 @@ abstract final class Pref {
   static double get fullScreenSCScale =>
       _setting.get(SettingBoxKey.fullScreenSCScale, defaultValue: 1.0);
 
-  static bool get minimizeOnExit =>
-      _setting.get(SettingBoxKey.minimizeOnExit, defaultValue: true);
+  static bool get minimizeOnExit => _setting.get(
+    SettingBoxKey.minimizeOnExit,
+    defaultValue: !Platform.isLinux,
+  );
 
   static Size get windowSize {
     final List<double>? size = (_setting.get(SettingBoxKey.windowSize) as List?)
@@ -1042,7 +1044,7 @@ abstract final class Pref {
   );
 
   static bool get showTrayIcon =>
-      _setting.get(SettingBoxKey.showTrayIcon, defaultValue: true);
+      _setting.get(SettingBoxKey.showTrayIcon, defaultValue: !Platform.isLinux);
 
   static bool get setSystemBrightness =>
       _setting.get(SettingBoxKey.setSystemBrightness, defaultValue: false);

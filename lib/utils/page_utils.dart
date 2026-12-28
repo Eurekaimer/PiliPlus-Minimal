@@ -16,6 +16,7 @@ import 'package:PiliPlus/pages/common/common_intro_controller.dart';
 import 'package:PiliPlus/pages/common/publish/publish_route.dart';
 import 'package:PiliPlus/pages/contact/view.dart';
 import 'package:PiliPlus/pages/fav_panel/view.dart';
+import 'package:PiliPlus/pages/main/linux_split_controller.dart';
 import 'package:PiliPlus/pages/share/view.dart';
 import 'package:PiliPlus/pages/video/widgets/video_bottom_sheet_layout.dart';
 import 'package:PiliPlus/utils/android/android_helper.dart';
@@ -500,6 +501,14 @@ abstract final class PageUtils {
     if (roomId == null) {
       return;
     }
+    final split = LinuxSplitController.maybeInstance;
+    if (split != null && split.splitEnabled.value) {
+      if (Get.currentRoute != '/') {
+        Get.until((route) => route.isFirst);
+      }
+      split.openLive(roomId);
+      return;
+    }
     Get.offOrToNamed(
       '/liveRoom',
       arguments: roomId,
@@ -542,6 +551,13 @@ abstract final class PageUtils {
       secondRpIdKey: ?secondRpId,
       ...?extraArguments,
     };
+    final split = LinuxSplitController.maybeInstance;
+    if (split != null && split.splitEnabled.value) {
+      if (Get.currentRoute != '/') {
+        Get.until((route) => route.isFirst);
+      }
+      return split.openVideo(arguments);
+    }
     return PageUtils.toDupNamed('/videoV', arguments: arguments, off: off);
   }
 

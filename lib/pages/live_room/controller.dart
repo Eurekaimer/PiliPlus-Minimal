@@ -87,11 +87,12 @@ class LiveRoomController extends GetxController
         _LiveDMStreamMixin,
         _LiveSizeMixin,
         _LiveLikeMixin {
-  LiveRoomController(this.heroTag);
+  LiveRoomController(this.heroTag, {int? roomId})
+    : roomId = roomId ?? Get.arguments;
   final String heroTag;
 
   @override
-  int roomId = Get.arguments;
+  int roomId;
   @override
   final plPlayerController = PlPlayerController.getInstance(isLive: true);
 

@@ -7,15 +7,21 @@ import 'package:get/get_navigation/src/routes/default_route.dart'
 final routeObserver = RouteObserver<GetPageRoute>();
 
 mixin RouteAwareMixin<T extends StatefulWidget> on State<T>, RouteAware {
+  bool get useRouteObserver => true;
+
   @override
   void initState() {
     super.initState();
-    routeObserver.subscribe(this, Get.routing.route as GetPageRoute);
+    if (useRouteObserver && Get.routing.route is GetPageRoute) {
+      routeObserver.subscribe(this, Get.routing.route as GetPageRoute);
+    }
   }
 
   @override
   void dispose() {
-    routeObserver.unsubscribe(this);
+    if (useRouteObserver) {
+      routeObserver.unsubscribe(this);
+    }
     super.dispose();
   }
 }

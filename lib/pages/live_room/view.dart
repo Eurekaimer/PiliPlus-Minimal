@@ -31,6 +31,7 @@ import 'package:PiliPlus/pages/live_room/widgets/header_control.dart';
 import 'package:PiliPlus/pages/live_room/widgets/like_button.dart';
 import 'package:PiliPlus/pages/live_room/widgets/live_player_layout.dart';
 import 'package:PiliPlus/pages/live_room/widgets/live_room_layout.dart';
+import 'package:PiliPlus/pages/main/linux_split_controller.dart';
 import 'package:PiliPlus/pages/video/widgets/player_focus.dart';
 import 'package:PiliPlus/plugin/pl_player/controller.dart';
 import 'package:PiliPlus/plugin/pl_player/models/play_status.dart';
@@ -64,7 +65,14 @@ import 'package:screen_brightness_platform_interface/screen_brightness_platform_
 const baseWhite = Color(0xFFEEEEEE);
 
 class LiveRoomPage extends StatefulWidget {
-  const LiveRoomPage({super.key});
+  const LiveRoomPage({
+    super.key,
+    this.embeddedRoomId,
+    this.onCloseEmbedded,
+  });
+
+  final int? embeddedRoomId;
+  final VoidCallback? onCloseEmbedded;
 
   @override
   State<LiveRoomPage> createState() => _LiveRoomPageState();
@@ -78,6 +86,10 @@ class _LiveRoomPageState extends State<LiveRoomPage>
         MedalSettingMixin,
         LiveMedalMixin,
         SingleTickerProviderStateMixin {
+  bool get _isEmbedded => widget.embeddedRoomId != null;
+
+  @override
+  bool get useRouteObserver => !_isEmbedded;
   late final fullScreenSCWidth = Pref.fullScreenSCWidth;
   PlayOwner get _playOwner => (tag: heroTag, type: null);
   final String heroTag = Utils.generateRandomString(6);
@@ -106,9 +118,17 @@ class _LiveRoomPageState extends State<LiveRoomPage>
   void initState() {
     super.initState();
     addObserverMobile(this);
-    liveController = Get.put(LiveRoomController(heroTag), tag: heroTag);
+    liveController = Get.put(
+      LiveRoomController(heroTag, roomId: widget.embeddedRoomId),
+      tag: heroTag,
+    );
     plPlayerController = liveController.plPlayerController
       ..addStatusLister(playerListener);
+    if (_isEmbedded) {
+      LinuxSplitController.maybeInstance?.bindPlayerFullscreen(
+        plPlayerController,
+      );
+    }
     _setPlayCallBack();
     if (plPlayerController.removeSafeArea) {
       hideSystemBar();
@@ -221,6 +241,10 @@ class _LiveRoomPageState extends State<LiveRoomPage>
     }
     _toolbarAnimCtr?.dispose();
     _toolbarAnimCtr = null;
+    if (_isEmbedded) {
+      LinuxSplitController.maybeInstance?.bindPlayerFullscreen(null);
+      Get.delete<LiveRoomController>(tag: heroTag, force: true);
+    }
     super.dispose();
   }
 
@@ -249,6 +273,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
         plPlayerController: plPlayerController,
         onSendDanmaku: liveController.onSendDanmaku,
         onRefresh: liveController.queryLiveUrl,
+        autofocus: !_isEmbedded,
         child: child,
       );
     }
@@ -556,9 +581,14 @@ class _LiveRoomPageState extends State<LiveRoomPage>
         child: iconButton(
           size: kLiveBtnSize,
           iconSize: kLiveBtnIconSize,
-          tooltip: '返回',
-          onPressed: Get.back,
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          tooltip: _isEmbedded ? '关闭分屏' : '返回',
+          onPressed: _isEmbedded
+              ? () => widget.onCloseEmbedded?.call()
+              : Get.back,
+          icon: Icon(
+            _isEmbedded ? Icons.close : Icons.arrow_back,
+            color: Colors.white,
+          ),
         ),
       ),
       leadingWidth: 40,
@@ -566,6 +596,18 @@ class _LiveRoomPageState extends State<LiveRoomPage>
       backgroundColor: Colors.transparent,
       title: isFullScreen ? null : Obx(_buildTitle),
       actions: [
+        if (Platform.isLinux && !_isEmbedded && !isFullScreen)
+          iconButton(
+            size: kLiveBtnSize,
+            iconSize: kLiveBtnIconSize,
+            tooltip: '右侧分屏观看（不打断搜索）',
+            onPressed: () => LinuxSplitController.maybeInstance
+                ?.dockLiveFromFullPage(liveController.roomId),
+            icon: const Icon(
+              Icons.vertical_split_outlined,
+              color: Colors.white,
+            ),
+          ),
         SizedBox.square(
           dimension: kLiveBtnSize,
           child: PopupMenuButton(

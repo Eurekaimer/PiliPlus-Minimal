@@ -25,6 +25,7 @@ import 'package:PiliPlus/models_new/video/video_tag/data.dart';
 import 'package:PiliPlus/pages/common/common_intro_controller.dart';
 import 'package:PiliPlus/pages/danmaku/view.dart';
 import 'package:PiliPlus/pages/episode_panel/view.dart';
+import 'package:PiliPlus/pages/main/linux_split_controller.dart';
 import 'package:PiliPlus/pages/video/ai_conclusion/view.dart';
 import 'package:PiliPlus/pages/video/controller.dart';
 import 'package:PiliPlus/pages/video/introduction/local/controller.dart';
@@ -41,6 +42,7 @@ import 'package:PiliPlus/pages/video/introduction/ugc/widgets/season.dart'
     as ugc;
 import 'package:PiliPlus/pages/video/member/controller.dart';
 import 'package:PiliPlus/pages/video/member/view.dart';
+import 'package:PiliPlus/pages/video/related/controller.dart';
 import 'package:PiliPlus/pages/video/related/view.dart';
 import 'package:PiliPlus/pages/video/reply/controller.dart';
 import 'package:PiliPlus/pages/video/reply/view.dart';
@@ -96,7 +98,14 @@ const double _kDesktopSideMaxWidth = 400.0;
 const double _kDesktopCollapsedSideWidth = 48.0;
 
 class VideoDetailPageV extends StatefulWidget {
-  const VideoDetailPageV({super.key});
+  const VideoDetailPageV({
+    super.key,
+    this.embeddedArguments,
+    this.onCloseEmbedded,
+  });
+
+  final Map? embeddedArguments;
+  final VoidCallback? onCloseEmbedded;
 
   @override
   State<VideoDetailPageV> createState() => _VideoDetailPageVState();
@@ -104,7 +113,13 @@ class VideoDetailPageV extends StatefulWidget {
 
 class _VideoDetailPageVState extends State<VideoDetailPageV>
     with RouteAware, RouteAwareMixin, WidgetsBindingObserver {
-  final heroTag = Get.arguments['heroTag'];
+  bool get _isEmbedded => widget.embeddedArguments != null;
+
+  @override
+  bool get useRouteObserver => !_isEmbedded;
+
+  late final String heroTag =
+      (widget.embeddedArguments ?? Get.arguments)['heroTag'];
 
   late final VideoDetailController videoDetailController;
   late final VideoReplyController _videoReplyController;
@@ -166,11 +181,21 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
   void initState() {
     super.initState();
 
+    if (_isEmbedded) {
+      LinuxSplitController.currentEmbeddedVideoArgs = widget.embeddedArguments;
+    }
+
     videoDetailController = Get.put(VideoDetailController(), tag: heroTag);
 
     introController = _initIntroCtr();
 
     _setPlayCallBack();
+
+    if (_isEmbedded) {
+      LinuxSplitController.maybeInstance?.bindPlayerFullscreen(
+        videoDetailController.plPlayerController,
+      );
+    }
 
     if (videoDetailController.removeSafeArea) {
       hideSystemBar();
@@ -379,6 +404,17 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
       }
     }
     removeObserverMobile(this);
+
+    if (_isEmbedded) {
+      LinuxSplitController.maybeInstance?.bindPlayerFullscreen(null);
+      Get
+        ..delete<VideoDetailController>(tag: heroTag, force: true)
+        ..delete<UgcIntroController>(tag: heroTag, force: true)
+        ..delete<PgcIntroController>(tag: heroTag, force: true)
+        ..delete<LocalIntroController>(tag: heroTag, force: true)
+        ..delete<VideoReplyController>(tag: heroTag, force: true)
+        ..delete<RelatedController>(tag: heroTag, force: true);
+    }
 
     super.dispose();
   }
@@ -620,28 +656,48 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
             width: 42,
             height: 34,
             child: IconButton(
-              tooltip: '返回',
+              tooltip: _isEmbedded ? '关闭分屏' : '返回',
               icon: Icon(
-                FontAwesomeIcons.arrowLeft,
+                _isEmbedded
+                    ? FontAwesomeIcons.xmark
+                    : FontAwesomeIcons.arrowLeft,
                 size: 15,
                 color: colorScheme.onSurface,
               ),
-              onPressed: Get.back,
+              onPressed: _isEmbedded
+                  ? () => widget.onCloseEmbedded?.call()
+                  : Get.back,
             ),
           ),
-          SizedBox(
-            width: 42,
-            height: 34,
-            child: IconButton(
-              tooltip: '返回主页',
-              icon: Icon(
-                FontAwesomeIcons.house,
-                size: 15,
-                color: colorScheme.onSurface,
+          if (!_isEmbedded)
+            SizedBox(
+              width: 42,
+              height: 34,
+              child: IconButton(
+                tooltip: '返回主页',
+                icon: Icon(
+                  FontAwesomeIcons.house,
+                  size: 15,
+                  color: colorScheme.onSurface,
+                ),
+                onPressed: videoDetailController.plPlayerController.onCloseAll,
               ),
-              onPressed: videoDetailController.plPlayerController.onCloseAll,
             ),
-          ),
+          if (Platform.isLinux && !_isEmbedded)
+            SizedBox(
+              width: 42,
+              height: 34,
+              child: IconButton(
+                tooltip: '右侧分屏播放',
+                icon: Icon(
+                  Icons.vertical_split_outlined,
+                  size: 18,
+                  color: colorScheme.onSurface,
+                ),
+                onPressed: () => LinuxSplitController.maybeInstance
+                    ?.dockVideoFromFullPage(videoDetailController.args),
+              ),
+            ),
         ],
       ),
       content: playBtn,
@@ -707,41 +763,62 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
                   width: 42,
                   height: 34,
                   child: IconButton(
-                    tooltip: '返回',
-                    icon: const Icon(
-                      FontAwesomeIcons.arrowLeft,
+                    tooltip: _isEmbedded ? '关闭分屏' : '返回',
+                    icon: Icon(
+                      _isEmbedded
+                          ? FontAwesomeIcons.xmark
+                          : FontAwesomeIcons.arrowLeft,
                       size: 15,
                       color: Colors.white,
-                      shadows: [
+                      shadows: const [
                         Shadow(
                           blurRadius: 1.5,
                           color: Colors.black,
                         ),
                       ],
                     ),
-                    onPressed: Get.back,
+                    onPressed: _isEmbedded
+                        ? () => widget.onCloseEmbedded?.call()
+                        : Get.back,
                   ),
                 ),
-                SizedBox(
-                  width: 42,
-                  height: 34,
-                  child: IconButton(
-                    tooltip: '返回主页',
-                    icon: const Icon(
-                      FontAwesomeIcons.house,
-                      size: 15,
-                      color: Colors.white,
-                      shadows: [
-                        Shadow(
-                          blurRadius: 1.5,
-                          color: Colors.black,
-                        ),
-                      ],
+                if (!_isEmbedded)
+                  SizedBox(
+                    width: 42,
+                    height: 34,
+                    child: IconButton(
+                      tooltip: '返回主页',
+                      icon: const Icon(
+                        FontAwesomeIcons.house,
+                        size: 15,
+                        color: Colors.white,
+                        shadows: [
+                          Shadow(
+                            blurRadius: 1.5,
+                            color: Colors.black,
+                          ),
+                        ],
+                      ),
+                      onPressed:
+                          videoDetailController.plPlayerController.onCloseAll,
                     ),
-                    onPressed:
-                        videoDetailController.plPlayerController.onCloseAll,
                   ),
-                ),
+                if (Platform.isLinux && !_isEmbedded)
+                  SizedBox(
+                    width: 42,
+                    height: 34,
+                    child: IconButton(
+                      tooltip: '右侧分屏播放',
+                      icon: const Icon(
+                        Icons.vertical_split_outlined,
+                        size: 18,
+                        color: Colors.white,
+                        shadows: _kIconShaows,
+                      ),
+                      onPressed: () => LinuxSplitController.maybeInstance
+                          ?.dockVideoFromFullPage(videoDetailController.args),
+                    ),
+                  ),
                 const Spacer(),
                 _moreBtn(
                   Colors.white,
@@ -1331,6 +1408,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
         onSendDanmaku: videoDetailController.showShootDanmakuSheet,
         canPlay: _canPlay,
         onSkipSegment: videoDetailController.onSkipSegment,
+        autofocus: !_isEmbedded,
         child: child,
       );
     }
@@ -1522,30 +1600,52 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
               width: 42,
               height: 34,
               child: IconButton(
-                tooltip: '返回',
-                icon: const Icon(
-                  FontAwesomeIcons.arrowLeft,
+                tooltip: _isEmbedded ? '关闭分屏' : '返回',
+                icon: Icon(
+                  _isEmbedded
+                      ? FontAwesomeIcons.xmark
+                      : FontAwesomeIcons.arrowLeft,
                   size: 15,
                   color: Colors.white,
                   shadows: _kIconShaows,
                 ),
-                onPressed: Get.back,
+                onPressed: _isEmbedded
+                    ? () => widget.onCloseEmbedded?.call()
+                    : Get.back,
               ),
             ),
-            SizedBox(
-              width: 42,
-              height: 34,
-              child: IconButton(
-                tooltip: '返回主页',
-                icon: const Icon(
-                  FontAwesomeIcons.house,
-                  size: 15,
-                  color: Colors.white,
-                  shadows: _kIconShaows,
+            if (!_isEmbedded)
+              SizedBox(
+                width: 42,
+                height: 34,
+                child: IconButton(
+                  tooltip: '返回主页',
+                  icon: const Icon(
+                    FontAwesomeIcons.house,
+                    size: 15,
+                    color: Colors.white,
+                    shadows: _kIconShaows,
+                  ),
+                  onPressed:
+                      videoDetailController.plPlayerController.onCloseAll,
                 ),
-                onPressed: videoDetailController.plPlayerController.onCloseAll,
               ),
-            ),
+            if (Platform.isLinux && !_isEmbedded)
+              SizedBox(
+                width: 42,
+                height: 34,
+                child: IconButton(
+                  tooltip: '右侧分屏播放',
+                  icon: const Icon(
+                    Icons.vertical_split_outlined,
+                    size: 18,
+                    color: Colors.white,
+                    shadows: _kIconShaows,
+                  ),
+                  onPressed: () => LinuxSplitController.maybeInstance
+                      ?.dockVideoFromFullPage(videoDetailController.args),
+                ),
+              ),
             const Spacer(),
             _moreBtn(Colors.white, shadows: _kIconShaows),
           ],

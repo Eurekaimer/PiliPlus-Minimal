@@ -24,6 +24,7 @@ class PlayerFocus extends StatelessWidget {
     this.canPlay,
     this.onSkipSegment,
     this.onRefresh,
+    this.autofocus = true,
   });
 
   final Widget child;
@@ -33,6 +34,7 @@ class PlayerFocus extends StatelessWidget {
   final ValueGetter<bool>? canPlay;
   final ValueGetter<bool>? onSkipSegment;
   final VoidCallback? onRefresh;
+  final bool autofocus;
 
   static bool _isEditingText() {
     final context = FocusManager.instance.primaryFocus?.context;
@@ -56,7 +58,7 @@ class PlayerFocus extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Focus(
-      autofocus: true,
+      autofocus: autofocus,
       onKeyEvent: (node, event) {
         return _handleKey(context, event)
             ? KeyEventResult.handled
@@ -270,6 +272,7 @@ class PlayerFocus extends StatelessWidget {
           return true;
 
         case LogicalKeyboardKey.keyF:
+        case LogicalKeyboardKey.f12:
           final isFullScreen = this.isFullScreen;
           if (isFullScreen && plPlayerController.controlsLock.value) {
             plPlayerController
@@ -278,8 +281,19 @@ class PlayerFocus extends StatelessWidget {
           }
           plPlayerController.triggerFullScreen(
             status: !isFullScreen,
-            inAppFullScreen: keyboard.isShiftPressed,
+            inAppFullScreen:
+                key == LogicalKeyboardKey.keyF && keyboard.isShiftPressed,
           );
+          return true;
+
+        case LogicalKeyboardKey.keyW when keyboard.isShiftPressed:
+          final isFullScreen = this.isFullScreen;
+          if (isFullScreen && plPlayerController.controlsLock.value) {
+            plPlayerController
+              ..controlsLock.value = false
+              ..showControls.value = false;
+          }
+          plPlayerController.triggerFullScreen(status: !isFullScreen);
           return true;
 
         case LogicalKeyboardKey.keyD:

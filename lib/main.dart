@@ -10,6 +10,8 @@ import 'package:PiliPlus/common/widgets/scroll_behavior.dart';
 import 'package:PiliPlus/http/init.dart';
 import 'package:PiliPlus/models/common/theme/theme_color_type.dart';
 import 'package:PiliPlus/plugin/pl_player/utils/fullscreen.dart';
+import 'package:PiliPlus/pages/main/linux_split_controller.dart';
+import 'package:PiliPlus/plugin/pl_player/controller.dart';
 import 'package:PiliPlus/router/app_pages.dart';
 import 'package:PiliPlus/services/account_service.dart';
 import 'package:PiliPlus/services/download/download_service.dart';
@@ -241,10 +243,12 @@ void main() async {
 
 KeyEventResult _onKeyEvent(KeyEvent event) {
   if (event is! KeyDownEvent) return .ignored;
-  if (event.logicalKey == .escape ||
-      (Platform.isLinux &&
-          event.logicalKey == .arrowLeft &&
-          HardwareKeyboard.instance.isAltPressed)) {
+  final isEscape = event.logicalKey == .escape;
+  final isAltLeft =
+      Platform.isLinux &&
+      event.logicalKey == .arrowLeft &&
+      HardwareKeyboard.instance.isAltPressed;
+  if (isEscape || isAltLeft) {
     final focus = FocusManager.instance.primaryFocus;
     final context = focus?.context;
     final editor =
@@ -252,12 +256,52 @@ KeyEventResult _onKeyEvent(KeyEvent event) {
         ? context.state as EditableTextState
         : context?.findAncestorStateOfType<EditableTextState>();
     if (editor != null) {
-      if (!editor.widget.controller.value.composing.isCollapsed) {
+      final composing = editor.widget.controller.value.composing;
+      if (composing.isValid && !composing.isCollapsed) {
         return .ignored;
       }
       focus?.unfocus();
       return .handled;
     }
+
+    if (SmartDialog.checkExist()) {
+      SmartDialog.dismiss();
+      return .handled;
+    }
+
+    if (isEscape) {
+      final player = PlPlayerController.instance;
+      if (player != null) {
+        if (player.isDesktopPip) {
+          player.exitDesktopPip();
+          return .handled;
+        }
+        if (player.isFullScreen.value) {
+          if (player.controlsLock.value) {
+            player
+              ..controlsLock.value = false
+              ..showControls.value = false;
+          }
+          player.triggerFullScreen(status: false);
+          return .handled;
+        }
+      }
+    }
+
+    if (Platform.isLinux && Get.currentRoute == '/') {
+      final split = LinuxSplitController.maybeInstance;
+      if (split != null) {
+        if (isEscape && split.vimZone.value != LinuxVimZone.scroll) {
+          split.setVimZone(LinuxVimZone.scroll);
+          return .handled;
+        }
+        if (split.activeSearchKeyword.value != null) {
+          split.closeSearchInLeftPane();
+          return .handled;
+        }
+      }
+    }
+
     _onBack();
     return .handled;
   }

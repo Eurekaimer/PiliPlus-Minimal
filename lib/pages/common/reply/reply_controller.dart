@@ -8,6 +8,7 @@ import 'package:PiliPlus/models/common/reply/reply_sort_type.dart';
 import 'package:PiliPlus/models_new/dynamic/dyn_mention/item.dart';
 import 'package:PiliPlus/pages/common/common_list_controller.dart';
 import 'package:PiliPlus/pages/common/publish/publish_route.dart';
+import 'package:PiliPlus/pages/main/linux_split_controller.dart';
 import 'package:PiliPlus/pages/video/reply_new/view.dart';
 import 'package:PiliPlus/utils/feed_back.dart';
 import 'package:PiliPlus/utils/reply_scheme_helper.dart';
@@ -20,7 +21,10 @@ import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 mixin MainReplyLocateMixin on ReplyLocateMixin<MainListReply> {
-  final Map args = Get.arguments ?? const {};
+  final Map args =
+      LinuxSplitController.currentEmbeddedVideoArgs ??
+      Get.arguments ??
+      const {};
 
   Int64? targetRootRpId; // highlight
   void clearTargetRootRpId() {

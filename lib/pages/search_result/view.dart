@@ -14,7 +14,16 @@ import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 class SearchResultPage extends StatefulWidget {
-  const SearchResultPage({super.key});
+  const SearchResultPage({
+    super.key,
+    this.embeddedKeyword,
+    this.onCloseEmbedded,
+    this.onEditEmbeddedQuery,
+  });
+
+  final String? embeddedKeyword;
+  final VoidCallback? onCloseEmbedded;
+  final ValueChanged<String>? onEditEmbeddedQuery;
 
   @override
   State<SearchResultPage> createState() => _SearchResultPageState();
@@ -22,23 +31,25 @@ class SearchResultPage extends StatefulWidget {
 
 class _SearchResultPageState extends State<SearchResultPage>
     with SingleTickerProviderStateMixin {
+  bool get _isEmbedded => widget.embeddedKeyword != null;
   late SearchResultController _searchResultController;
   late TabController _tabController;
   final String _tag = DateTime.now().millisecondsSinceEpoch.toString();
-  final bool _isFromSearch = Get.arguments?['fromSearch'] ?? false;
+  late final bool _isFromSearch =
+      !_isEmbedded && (Get.arguments?['fromSearch'] ?? false);
   SSearchController? sSearchController;
 
   @override
   void initState() {
     super.initState();
     _searchResultController = Get.put(
-      SearchResultController(),
+      SearchResultController(keyword: widget.embeddedKeyword),
       tag: _tag,
     );
 
     _tabController = TabController(
       vsync: this,
-      initialIndex: Get.arguments?['initIndex'] ?? 0,
+      initialIndex: _isEmbedded ? 0 : (Get.arguments?['initIndex'] ?? 0),
       length: SearchType.actives.length,
     );
 
@@ -61,6 +72,9 @@ class _SearchResultPageState extends State<SearchResultPage>
     _tabController
       ..removeListener(listener)
       ..dispose();
+    if (_isEmbedded) {
+      Get.delete<SearchResultController>(tag: _tag, force: true);
+    }
     super.dispose();
   }
 
@@ -69,6 +83,13 @@ class _SearchResultPageState extends State<SearchResultPage>
     final theme = Theme.of(context);
     return SimpleScaffold(
       appBar: AppBar(
+        leading: _isEmbedded
+            ? IconButton(
+                tooltip: '返回主页',
+                onPressed: widget.onCloseEmbedded,
+                icon: const Icon(Icons.arrow_back, size: 20),
+              )
+            : null,
         shape: Border(
           bottom: BorderSide(
             color: theme.dividerColor.withValues(alpha: 0.08),
@@ -77,7 +98,9 @@ class _SearchResultPageState extends State<SearchResultPage>
         ),
         title: GestureDetector(
           onTap: () {
-            if (_isFromSearch) {
+            if (_isEmbedded) {
+              widget.onEditEmbeddedQuery?.call(_searchResultController.keyword);
+            } else if (_isFromSearch) {
               Get.back(result: true);
             } else {
               Get.offNamed(

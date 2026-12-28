@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 import 'dart:math' as math;
 
 import 'package:PiliPlus/common/sliver_single_child_delegate.dart';
@@ -10,6 +11,7 @@ import 'package:PiliPlus/http/user.dart';
 import 'package:PiliPlus/http/video.dart';
 import 'package:PiliPlus/models/home/rcmd/result.dart';
 import 'package:PiliPlus/models/model_rec_video_item.dart';
+import 'package:PiliPlus/pages/main/linux_split_controller.dart';
 import 'package:PiliPlus/pages/rcmd/card.dart';
 import 'package:PiliPlus/pages/rcmd/controller.dart';
 import 'package:PiliPlus/pages/rcmd/settings.dart';
@@ -35,8 +37,24 @@ class _RcmdUiState {
   int selectedIndex = 0;
 }
 
+class RcmdVimBridge {
+  final VoidCallback selectFirstVisible;
+  final void Function(int dx, int dy) moveSelection;
+  final VoidCallback openSelected;
+  final VoidCallback watchLaterSelected;
+
+  const RcmdVimBridge({
+    required this.selectFirstVisible,
+    required this.moveSelection,
+    required this.openSelected,
+    required this.watchLaterSelected,
+  });
+}
+
 class RcmdPage extends StatefulWidget {
   const RcmdPage({super.key});
+
+  static RcmdVimBridge? activeVimBridge;
 
   @override
   State<RcmdPage> createState() => _RcmdPageState();
@@ -66,10 +84,62 @@ class _RcmdPageState extends State<RcmdPage>
     return state;
   }
 
+  RcmdVimBridge? _vimBridge;
+
+  @override
+  void initState() {
+    super.initState();
+    _vimBridge = RcmdVimBridge(
+      selectFirstVisible: _selectFirstVisible,
+      moveSelection: _moveSelection,
+      openSelected: _openSelected,
+      watchLaterSelected: _watchLaterSelected,
+    );
+    RcmdPage.activeVimBridge = _vimBridge;
+  }
+
   @override
   void dispose() {
+    if (identical(RcmdPage.activeVimBridge, _vimBridge)) {
+      RcmdPage.activeVimBridge = null;
+    }
     _focusNode.dispose();
     super.dispose();
+  }
+
+  void _selectFirstVisible() {
+    final items = _items;
+    if (items == null || items.isEmpty) return;
+    final scroll = controller.scrollController;
+    int target = 0;
+    if (scroll.hasClients && _columns > 0 && _tileStride > 0) {
+      final top = scroll.position.pixels;
+      final firstRow = math.max<int>(
+        0,
+        ((top - _kGridTopPadding) / _tileStride).floor(),
+      );
+      var slot = firstRow * _columns;
+      final divider = _dividerIndex;
+      if (divider != null && slot == divider) slot++;
+      target = divider != null && slot > divider ? slot - 1 : slot;
+      target = target.clamp(0, items.length - 1).toInt();
+    }
+    _select(target);
+  }
+
+  void _moveSelection(int dx, int dy) {
+    final items = _items;
+    if (items == null || items.isEmpty) return;
+    final current = _clampedSelected(items.length);
+    final step = dx + dy * math.max<int>(1, _columns);
+    _select(current + step);
+  }
+
+  void _watchLaterSelected() {
+    final items = _items;
+    if (items == null || items.isEmpty) return;
+    final current = _clampedSelected(items.length);
+    unawaited(_watchLater(items[current]));
   }
 
   List<BaseRcmdVideoItemModel>? get _items {
@@ -278,6 +348,8 @@ class _RcmdPageState extends State<RcmdPage>
   }
 
   KeyEventResult _handleKeyEvent(FocusNode node, KeyEvent event) {
+    // Linux keyboard flow is unified in LinuxShell (scroll + Tab select mode).
+    if (Platform.isLinux) return KeyEventResult.ignored;
     if (event is! KeyDownEvent) return KeyEventResult.ignored;
     if (_isEditingText()) return KeyEventResult.ignored;
 
@@ -685,6 +757,19 @@ class _RcmdPageState extends State<RcmdPage>
             ? slotIndex - 1
             : slotIndex;
         final item = response[itemIndex] as BaseRcmdVideoItemModel;
+        final split = LinuxSplitController.maybeInstance;
+        if (split != null) {
+          return Obx(
+            () => RcmdCard(
+              key: ObjectKey(item),
+              item: item,
+              selected:
+                  split.vimZone.value == LinuxVimZone.cards &&
+                  itemIndex == _clampedSelected(length),
+              actions: _actionsFor(item, itemIndex),
+            ),
+          );
+        }
         return RcmdCard(
           key: ObjectKey(item),
           item: item,

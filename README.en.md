@@ -33,7 +33,7 @@ See [docs/PERFORMANCE.md](docs/PERFORMANCE.md) for full details and [docs/UPSTRE
 
 ## Features & Scope
 
-- **Kept**: Recommendations (App / Web / Desktop), Following Dynamics, Watch Later, Favorites, History, Search (videos & uploaders), Uploader Spaces, PGC/Bangumi detail & playback, Danmaku, Subtitles, Comments, `media_kit`/`mpv` playback (`hwdec=auto`), QR/account login & switching, Linux desktop sidebar & adaptive grid, keyboard navigation, and streamlined settings.
+- **Kept**: Recommendations (App / Web / Desktop), Following Dynamics, Watch Later, Favorites, History, Search (embedded in left pane for videos, live rooms, bangumi & uploaders), Uploader Spaces, PGC/Bangumi detail & playback, Danmaku, Subtitles, Comments, `media_kit`/`mpv` playback (`hwdec=auto`), QR/account login & switching, **left-right split-screen playback** (watch video or live stream on the right while browsing/searching uninterrupted on the left), streamlined Vim keyboard navigation, and minimal settings.
 - **Removed (82 files + 3 direct deps)**: Hot, Popular Series/Precious, Rankings, Live browse/area/search tabs, standalone PGC browse tabs, Whispers/Message Center, Bubble pages, and dead routes/widgets; removed `flutter_sortable_wrap`, `json_annotation`, and `package_info_plus` direct dependencies.
 - **Hidden only (shared internals kept)**: Offline downloads/cache entrypoints, live room / hot-search / DLNA shared modules, and Linux auto-update / unread polling.
 - **Recommendation Pipeline**: Defaults to App source + `filtered` mode; supports `original` / `filtered` / `enhanced` modes, live/ad/watched/keyword/safe-regex/UID/category/duration filtering, viewport-visible deduplication (session / 24h / 7d, isolated per account), optional deterministic local reranking, explicit-only server dislike, and credential-free JSON import/export.
@@ -58,9 +58,10 @@ Single-letter shortcuts are disabled while a text field is focused or during IME
 
 | Context | Keys |
 |---|---|
-| Global | `/` or `Ctrl+K` search; `Ctrl+,` settings; `Esc` / `Alt+Left` back |
-| Feed | `h j k l` or Arrow keys move; `Enter` open; `w` watch later; `r` refresh; `g g` top; `Shift+G` bottom |
-| Player | `Space` play/pause; `f` fullscreen; `Esc` exit fullscreen/PiP; `m` mute; `d` danmaku; `Left`/`Right` seek; `Up`/`Down` volume |
+| Global | `/` or `Ctrl+K` search; `Ctrl+\` toggle split-screen; `Ctrl+,` settings; `Tab` / `Shift+Tab` cycle Vim zone (`scroll` / `cards` / `sidebar` / `player`); `Esc` / `Alt+Left` exit fullscreen / exit select / back |
+| Vim Scroll (default, all pages) | `j` / `k` (hold supported) smooth scroll; `Ctrl+D` / `Ctrl+U` half-page; `g g` top; `Shift+G` bottom; `r` refresh |
+| Vim Select (`Tab` -> `cards`/`sidebar`) | `j` / `k` / `h` / `l` or Arrow keys move highlight; `Enter` open; `w` watch later; `Esc` back to scroll |
+| Player (Video & Live) | `Shift+W`, `F12`, `f` fullscreen; `Esc` exit fullscreen/PiP; `Space` play/pause; `m` mute; `d` danmaku; `Left`/`Right` seek; `Up`/`Down` volume |
 
 ---
 

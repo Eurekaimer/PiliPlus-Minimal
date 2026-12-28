@@ -1,255 +1,124 @@
-<div align="center">
-    <img width="200" height="200" src="assets/images/logo/logo.png">
-</div>
+# PiliPlus Minimal
 
+[中文](README.md) | [English](README.en.md)
 
+**A minimalist, desktop-focused fork of [PiliPlus](https://github.com/bggRGjQaUbCoE/PiliPlus).**  
+面向 Linux / Wayland（niri / Noctalia）的极简、键盘优先哔哩哔哩第三方桌面客户端。
 
-<div align="center">
-    <h1>PiliPlus</h1>
-<div align="center">
+> 内部 Dart 包名暂保留 `PiliPlus` 以降低上游同步冲突；Linux 二进制名、Application ID、MPRIS 名称与 XDG 数据/缓存/日志目录均已独立为 `piliplus-minimal` / `icu.eurekaimer.PiliPlusMinimal`，与原版 PiliPlus 完全隔离共存，不会读取或覆盖原版账号凭证、历史数据库或配置。
 
-中文 | [English](README.en.md)
+---
 
-![GitHub repo size](https://img.shields.io/github/repo-size/bggRGjQaUbCoE/PiliPlus) 
-![GitHub Repo stars](https://img.shields.io/github/stars/bggRGjQaUbCoE/PiliPlus) 
-![GitHub all releases](https://img.shields.io/github/downloads/bggRGjQaUbCoE/PiliPlus/total) 
-</div>
-    <p>使用Flutter开发的BiliBili第三方客户端</p>
-    
-<img src="assets/screenshots/510shots_so.png" width="32%" alt="home" />
-<img src="assets/screenshots/174shots_so.png" width="32%" alt="home" />
-<img src="assets/screenshots/850shots_so.png" width="32%" alt="home" />
-<br/>
-<img src="assets/screenshots/main_screen.png" width="96%" alt="home" />
-<br/>
-</div>
+## 与上游的关系 / Upstream Relationship
 
+- **Upstream**: [bggRGjQaUbCoE/PiliPlus](https://github.com/bggRGjQaUbCoE/PiliPlus)
+- **Fork**: [Eurekaimer/PiliPlus-Minimal](https://github.com/Eurekaimer/PiliPlus-Minimal)
+- 保留上游许可证（GNU GPL v3）、贡献历史、账号/鉴权体系、视频与 PGC 播放链路及 `media_kit` / `mpv` 硬件解码能力。
+- 面向桌面使用重构主壳层、视频详情布局、键盘导航与推荐处理引擎，并清理无引用的非核心页面与依赖。同步上游步骤见 [docs/UPSTREAM.md](docs/UPSTREAM.md)。
 
-<br/>
+---
 
-## 适配平台
+## 性能对比 / Performance vs Official PiliPlus
 
-- [x] Android
-- [x] iOS
-- [x] Pad
-- [x] Windows
-- [x] Linux
+在相同宿主机（CachyOS / niri Wayland、Intel Raptor Lake-P + Iris Xe VA-API、16 GiB RAM、Flutter 3.50.4 Release、隔离 XDG 目录、游客态、956px 窗宽）下与未经修改的官方上游基线（`efea12f90`）实测对比：
 
-[![Packaging status](https://repology.org/badge/vertical-allrepos/piliplus.svg)](https://repology.org/project/piliplus/versions)
+![PiliPlus vs PiliPlus Minimal Performance Comparison](docs/performance_comparison.png)
 
-## refactor
+| 指标 | 官方 PiliPlus | PiliPlus Minimal | 变化 |
+|---|---:|---:|---:|
+| Release 构建时间（cgroup 限额 `-j1`） | 131 s | **94 s** | **-28.2%** |
+| 构建峰值内存（`memory.peak`） | 2,667 MiB | **2,441 MiB** | **-8.5%** |
+| `libapp.so`（Dart AOT） | 25.84 MiB | **24.24 MiB** | **-6.2%** |
+| Release 安装包体积 | 48.28 MiB | **46.67 MiB** | **-3.3%** |
+| 冷启动首帧映射（Wayland） | 770 ms | **657 ms**（热缓存 534 ms） | **-14.7%** |
+| 启动静置 CPU（t = 16.7 s） | 12.8% | **6.5%** | **-49.2%** |
+| 推荐首页加载后内存（RSS / PSS） | 422.7 / 291.7 MiB | **319.1 / 192.2 MiB** | **-34.1% PSS** |
+| 视频播放（VA-API 硬解，RSS / PSS） | 506.1 / 370.9 MiB | **440.6 / 297.8 MiB** | **-19.7% PSS** |
+| 全屏播放（`1920×1200`，RSS / PSS） | 498.2 / 363.0 MiB | **440.1 / 295.3 MiB** | **-18.6% PSS** |
+| 二次播放退出静置（RSS / PSS） | 480.1 / 343.0 MiB | **414.7 / 272.0 MiB** | **-20.7% PSS** |
 
-- [ ] gRPC [wip]
-- [x] 用户界面
-- [x] 其他
+完整测试方法、VA-API 硬解与关闭释放记录、以及尚未验证项见 [docs/PERFORMANCE.md](docs/PERFORMANCE.md)。
 
-## feat
+---
 
-- [x] 编辑动态
-- [x] DLNA 投屏
-- [x] 离线缓存/播放
-- [x] 移动端支持点击弹幕悬停，点赞、复制、举报 by [@My-Responsitories](https://github.com/My-Responsitories)
-- [x] 播放音频
-- [x] 跳过番剧片头/片尾
-- [x] 安卓端 `loudnorm` 适配 by [@My-Responsitories](https://github.com/My-Responsitories)
-- [x] Win/Mac 支持极验、短信登录 by [@My-Responsitories](https://github.com/My-Responsitories)
-- [x] 视频截取动图 by [@My-Responsitories](https://github.com/My-Responsitories)
-- [x] AI 原声翻译
-- [x] SuperChat
-- [x] 播放课堂视频
-- [x] 发起投票
-- [x] 发布动态/评论支持`富文本编辑`/`表情显示`/`@用户`
-- [x] 修改消息设置
-- [x] 修改聊天设置
-- [x] 展示折叠消息
-- [x] 查看用户图文
-- [x] 动态话题
-- [x] 直播分区
-- [x] 分享`视频`/`番剧`/`动态`/`专栏`/`直播`至消息
-- [x] 创建/修改/删除关注分组
-- [x] 移除粉丝
-- [x] 直播弹幕发送表情
-- [x] 收藏夹排序
-- [x] 稍后再看 ~~`未看`~~ / `未看完` / ~~`已看完`~~ 分类
-- [x] WebDAV 备份/恢复设置
-- [x] 保存评论/动态
-- [x] 高级弹幕 by [@My-Responsitories](https://github.com/My-Responsitories)
-- [x] 取消/置顶评论
-- [x] 记笔记
-- [x] 多账号支持 by [@My-Responsitories](https://github.com/My-Responsitories)
-- [x] 屏蔽带货动态/评论
-- [x] 互动视频
-- [x] 发评/动态反诈
-- [x] 高能进度条
-- [x] 滑动跳转预览视频缩略图
-- [x] Live Photo
-- [x] 复制/移动/排序收藏夹/稍后再看视频
-- [x] 超分辨率
-- [x] 合并弹幕
-- [x] 会员彩色弹幕
-- [x] 播放全部/继续播放/倒序播放
-- [x] Cookie登录
-- [x] 显示视频分段信息
-- [x] 调节字幕大小
-- [x] 调节全屏弹幕大小
-- [x] 收藏夹/稍后再看多选删除
-- [x] 搜索用户动态
-- [x] 直播弹幕
-- [x] 修改头像/用户名/签名/性别/生日
-- [x] 创建/编辑/删除收藏夹
-- [x] 评论楼中楼查看对话
-- [x] 评论楼中楼定位点击查看的评论
-- [x] 评论楼中楼按热度/时间排序
-- [x] 评论点踩
-- [x] 私信发图
-- [x] 投币动画
-- [x] 取消/追番，更新追番状态
-- [x] 取消/订阅合集
-- [x] SponsorBlock
-- [x] 显示视频完整合集
-- [x] 三连动画
-- [x] 番剧三连
-- [x] 带图评论
-- [x] 视频TAG
-- [x] 筛选搜索
-- [x] 转发动态
-- [x] 合集图片
-- [x] 删除/置顶/撤回私信
-- [x] 举报用户/评论/视频/动态
-- [x] 删除/发布/置顶文本/图片动态
-- [x] 其他
+## 功能取舍 / Features
 
-## opt
+### 已保留（核心功能）
+- **主导航**：推荐、关注动态、稍后再看、收藏夹、观看历史、账号登录/切换/退出、精简设置。
+- **视频与番剧**：清晰度/倍速/音量/字幕/弹幕/评论/回复、点赞投币收藏、合集与分 P、相关推荐、搜索视频与 UP 主、UP 主主页、PGC 番剧详情与播放、URL/BV 打开、播放进度同步与 `mpv` `hwdec=auto` 硬解。
+- **桌面重构**：左侧自适应侧边栏（窄窗 `< 840px` 自动折叠并记住状态）、动态 16:9 网格卡片（Hover 快捷操作与右键菜单）、宽屏视频详情页（`>= 960px` 左播放器+简介+嵌入式评论，右选集+可折叠相关推荐；窄屏自动单列）、极简浅色/深色/跟随系统配色。
 
-- [x] 专栏界面
-- [x] 私信界面
-- [x] 收藏面板
-- [x] PIP
-- [x] 视频封面
-- [x] 回复界面
-- [x] 系统通知
-- [x] 评论显示
-- [x] 亮度调节
-- [x] 视频播放
-- [x] 视频staff
-- [x] 防止bottomsheet遮挡全屏视频
-- [x] 其他
+### 已移除 / 已隐藏
+- **已删除源码与路由**：热门、每周必看、入站必刷、排行榜、直播浏览专区（含直播分区/搜索）、番剧/影视独立浏览标签页、私信与消息中心（回复/@/赞/系统消息/私信会话）、Bubble 活动页、动态话题推荐等 82 个文件，并移除 `flutter_sortable_wrap`、`json_annotation`、`package_info_plus` 直接依赖。
+- **已隐藏入口（保留共享底层）**：离线缓存/下载（仅隐藏入口，因与播放器和本地引入耦合）、直播间/热搜/DLNA（保留共享组件及原有测试兼容）、Linux 端关闭自动更新弹窗与未读轮询。
 
-## fix
+---
 
-- [x] 番剧分集点赞/投币/收藏
-- [x] bugs
+## 推荐系统说明 / Recommendation System
 
-<br/>
+- **三种来源**：保留 App（新安装默认）、Web、Desktop（与 Web 保持独立参数），保留旧配置迁移；支持登录账号推荐或切换为匿名游客推荐，按账号严格隔离本地记录。
+- **三种模式**：
+  1. **原始推荐**：保留上游排序，仅应用明确屏蔽规则与基础去重。
+  2. **过滤推荐（默认）**：支持隐藏直播/广告/已观看（同步历史 + 本地记录 + 播放进度）、字面关键词黑名单、安全正则子集过滤、屏蔽 UID（优先于已关注豁免）、分区过滤、最短/最长时长限制；同批次/会话/24h/7d 可配置去重（基于真实视口可见曝光，非接口预拉即计为已看）。
+  3. **个性化增强（默认关闭）**：纯 Dart 确定性本地重排，结合原始序、手动兴趣词/分区/UP 权重、多样性惩罚与本地负反馈，仅重排新候选视频，无兴趣配置不改变原序。
+- **反馈与配置**：右键菜单严格区分本地隐藏/负反馈与显式提交给服务端的“不感兴趣”；推荐设置支持无凭证 JSON 白名单导入/导出、清空记录与恢复默认；具备 `generation` 防乱序保护与空页最多补 2 页（限流即停）。
 
-## 功能
+---
 
-- [x] 推荐视频列表(app端)
-- [x] 最热视频列表
-- [x] 热门直播
-- [x] 番剧列表
-- [x] 屏蔽黑名单内用户视频
-- [x] 无痕模式（播放视为未登录）
-- [x] 游客模式（推荐视为未登录）
+## Linux 构建、安装与卸载 / Build & Install
 
-- [x] 用户相关
-  - [x] 粉丝、关注用户、拉黑用户查看
-  - [x] 用户主页查看
-  - [x] 关注/取关用户
-  - [x] 离线缓存
-  - [x] 稍后再看
-  - [x] 观看记录
-  - [x] 我的收藏
-  - [x] 站内私信
-  
-- [x] 动态相关
-  - [x] 全部、投稿、番剧分类查看
-  - [x] 动态评论查看
-  - [x] 动态评论回复功能
+### 系统依赖（CachyOS / Arch Linux）
+需要 systemd 用户会话与 cgroup v2（CPU/内存/swap 控制器），以及 `git`、`curl`、`xz`、`clang`、`cmake`、`ninja`、`pkgconf`、`gtk3`、`webkit2gtk-4.1`、`alsa-lib`、`mpv`、`imagemagick`（推荐安装 `desktop-file-utils` 与中日韩系统字体）。
 
-- [x] 视频播放相关
-  - [x] 双击快进/快退
-  - [x] 双击播放/暂停
-  - [x] 垂直方向调节亮度/音量
-  - [x] 垂直方向上滑全屏、下滑退出全屏
-  - [x] 水平方向手势快进/快退
-  - [x] 全屏方向设置
-  - [x] 倍速选择/长按2倍速
-  - [x] 硬件加速（视机型而定）
-  - [x] 画质选择（高清画质未解锁）
-  - [x] 音质选择（视视频而定）
-  - [x] 解码格式选择（视视频而定）
-  - [x] 弹幕
-  - [x] 字幕
-  - [x] 记忆播放
-  - [x] 视频比例：高度/宽度适应、填充、包含等
-     
-- [x] 搜索相关
-  - [x] 热搜
-  - [x] 搜索历史
-  - [x] 默认搜索词
-  - [x] 投稿、番剧、直播间、用户搜索
-  - [x] 视频搜索排序、按时长筛选
-    
-- [x] 视频详情页相关
-  - [x] 视频选集(分p)切换
-  - [x] 点赞、投币、收藏/取消收藏
-  - [x] 相关视频查看
-  - [x] 评论用户身份标识
-  - [x] 评论(排序)查看、二楼评论查看
-  - [x] 主楼、二楼评论回复功能
-  - [x] 评论点赞
-  - [x] 评论笔记图片查看、保存
+### 构建与本地安装（无需 sudo）
 
-- [x] 设置相关
-  - [x] 画质、音质、解码方式预设      
-  - [x] 图片质量设定
-  - [x] 主题模式：亮色/暗色/跟随系统
-  - [x] 震动反馈(可选)
-  - [x] 高帧率
-  - [x] 自动全屏
-  - [x] 横屏适配
-- [ ] 等等
+```sh
+./scripts/build_linux.sh
+./scripts/install_linux.sh
+```
 
-<br/>
+构建脚本会自动在 `${XDG_CACHE_HOME:-~/.cache}/piliplus-minimal-sdk/3.50.4` 准备独立的 Flutter 3.50.4 与上游补丁（不修改系统共享 SDK/pub 缓存），并通过 `systemd-run --user --scope` 强制施加 **3 GiB high / 4 GiB max / 256 MiB swap / 150% CPU / Ninja `-j1`** 资源上限（可用内存不足 6 GiB 时自动推迟）。
 
-## 下载
+### 启动与卸载
 
-可以从 [Releases](https://github.com/bggRGjQaUbCoE/PiliPlus/releases) 下载，或克隆仓库拉取代码后在本地编译。
+```sh
+~/.local/bin/piliplus-minimal          # 命令行启动（不依赖源码目录）
+# 或在 Noctalia 启动器中搜索 "PiliPlus Minimal"
 
-<br/>
+./scripts/uninstall_linux.sh           # 卸载程序与桌面项，保留用户配置与登录数据
+./scripts/uninstall_linux.sh --purge   # 同时清理本应用独有的 XDG 数据与缓存目录
+```
 
-## 声明
+安装路径：
+- 程序目录：`~/.local/opt/piliplus-minimal`
+- 命令行入口：`~/.local/bin/piliplus-minimal`
+- Desktop Entry：`${XDG_DATA_HOME:-~/.local/share}/applications/icu.eurekaimer.PiliPlusMinimal.desktop`
+- 图标：`${XDG_DATA_HOME:-~/.local/share}/icons/hicolor/256x256/apps/icu.eurekaimer.PiliPlusMinimal.png`
 
-此项目（PiliPlus）是个人为了兴趣而开发，仅用于学习和测试，请于下载后24小时内删除。
-所用API皆从官方网站收集，不提供任何破解内容。
-在此致敬原作者：[guozhigq/pilipala](https://github.com/guozhigq/pilipala)
-在此致敬上游作者：[orz12/PiliPalaX](https://github.com/orz12/PiliPalaX)
-本仓库做了更激进的修改，感谢原作者的开源精神。
+---
 
-感谢使用
+## 键盘快捷键 / Keyboard Shortcuts
 
+所有单字母快捷键在输入框聚焦或中文输入法组合态（IME composing）时自动禁用。
 
-<br/>
+| 场景 | 快捷键 |
+|---|---|
+| 全局桌面 | `/`、`Ctrl+K` 聚焦搜索；`Ctrl+,` 打开设置；`Esc`、`Alt+Left` 返回 / 退出当前交互 |
+| 推荐列表 | `h` / `j` / `k` / `l` 或方向键移动焦点；`Enter` 打开；`w` 稍后再看；`r` 刷新；`g g` 返回顶部；`Shift+G` 跳至已加载末尾 |
+| 播放器 | `Space` 播放/暂停；`f` 全屏；`Esc` 退出全屏/画中画；`m` 静音；`d` 切换弹幕；`Left` / `Right` 快退/快进；`Up` / `Down` 调节音量 |
 
-## 致谢
+---
 
-- [bilibili-API-collect](https://github.com/SocialSisterYi/bilibili-API-collect)
-- [flutter_meedu_videoplayer](https://github.com/zezo357/flutter_meedu_videoplayer)
-- [media-kit](https://github.com/media-kit/media-kit)
-- [dio](https://pub.dev/packages/dio)
-- 等等
+## 已知限制 / Known Limits
 
-<br/>
-<br/>
-<br/>
+- 部分推荐来源返回字段不完整（如分区、发布时间、关注标记），过滤器与重排器会自动降级处理。
+- 第三方客户端推荐结果受登录状态、限流与上游接口变更影响，不保证与官方手机端完全一致。
+- 硬件解码效果取决于系统 mpv / VA-API / 显卡驱动配置；当前仅在 Intel Iris Xe + Wayland 实测通过，NVIDIA 独立显卡环境保留 `hwdec=auto` 降级路径。
 
-## Star History
+---
 
-<a href="https://star-history.dera.page/#bggRGjQaUbCoE/PiliPlus&Date">
- <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://star-history.dera.page/svg?repos=bggRGjQaUbCoE/PiliPlus&type=Date&theme=dark" />
-   <source media="(prefers-color-scheme: light)" srcset="https://star-history.dera.page/svg?repos=bggRGjQaUbCoE/PiliPlus&type=Date" />
-   <img alt="Star History Chart" src="https://star-history.dera.page/svg?repos=bggRGjQaUbCoE/PiliPlus&type=Date" />
- </picture>
-</a>
+## 署名与许可 / Credits & License
+
+本项目基于 [PiliPlus](https://github.com/bggRGjQaUbCoE/PiliPlus)，保留上游及 [PiliPalaX](https://github.com/orz12/PiliPalaX)、[PiliPala](https://github.com/guozhigq/pilipala) 署名，感谢 [bilibili-API-collect](https://github.com/SocialSisterYi/bilibili-API-collect)、[flutter_meedu_videoplayer](https://github.com/zezo357/flutter_meedu_videoplayer)、[media-kit](https://github.com/media-kit/media-kit)、[dio](https://github.com/cfug/dio)。遵循 [GNU GPL v3](LICENSE) 开源许可。
+
+上游声明：此项目（PiliPlus）是个人为了兴趣而开发，仅用于学习和测试，请于下载后24小时内删除。所用 API 皆从官方网站收集，不提供任何破解内容。

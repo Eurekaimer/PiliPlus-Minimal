@@ -32,9 +32,9 @@ import 'package:path/path.dart' as path;
 Future<VideoPlayerServiceHandler> initAudioService() {
   if (Platform.isLinux) {
     AudioServiceMpris.init(
-      dBusName: 'com.example.piliplus.audio',
-      identity: Constants.appName,
-      desktopEntry: 'com.example.piliplus',
+      dBusName: 'icu.eurekaimer.PiliPlusMinimal.audio',
+      identity: 'PiliPlus Minimal',
+      desktopEntry: 'icu.eurekaimer.PiliPlusMinimal',
       canGoNext: true,
       canGoPrevious: true,
       canPlay: true,

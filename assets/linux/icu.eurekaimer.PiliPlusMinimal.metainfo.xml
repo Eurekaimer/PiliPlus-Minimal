@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>icu.eurekaimer.PiliPlusMinimal</id>
+  <launchable type="desktop-id">icu.eurekaimer.PiliPlusMinimal.desktop</launchable>
+  <name>PiliPlus Minimal</name>
+  <summary>A minimalist Bilibili desktop client</summary>
+  <summary xml:lang="zh-CN">精简的哔哩哔哩桌面客户端</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <description>
+    <p>A desktop-focused fork of PiliPlus with keyboard navigation, local recommendation filters, search, subtitles and danmaku.</p>
+  </description>
+  <developer id="icu.eurekaimer"><name>Eurekaimer and PiliPlus Contributors</name></developer>
+  <url type="homepage">https://github.com/Eurekaimer/PiliPlus-Minimal</url>
+  <url type="bugtracker">https://github.com/Eurekaimer/PiliPlus-Minimal/issues</url>
+  <provides><binary>piliplus-minimal</binary></provides>
+</component>

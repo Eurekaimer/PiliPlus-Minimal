@@ -22,7 +22,9 @@ abstract final class LoggerUtils {
   static Future<File> getLogsPath() async {
     if (_logFile != null) return _logFile!;
 
-    String dir = (await getApplicationDocumentsDirectory()).path;
+    final String dir = Platform.isLinux
+        ? (await getApplicationSupportDirectory()).path
+        : (await getApplicationDocumentsDirectory()).path;
     final String filename = p.join(dir, '.pili_logs.json');
     final File file = File(filename);
     if (!file.existsSync()) {

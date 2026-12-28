@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=PiliPlus Minimal
+Name[zh_CN]=PiliPlus Minimal
+Comment=A minimalist Bilibili desktop client
+Exec=piliplus-minimal
+Icon=icu.eurekaimer.PiliPlusMinimal
+Terminal=false
+StartupWMClass=icu.eurekaimer.PiliPlusMinimal
+Categories=AudioVideo;Video;Network;
+Keywords=Bilibili;Video;PiliPlus;哔哩哔哩;
+StartupNotify=true

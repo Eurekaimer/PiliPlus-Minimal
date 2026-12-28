@@ -46,24 +46,24 @@ jobs:
         run: flutter build linux --release --dart-define-from-file=pili_release.json --no-pub
 
       - name: Package .tar.gz
-        run: tar -zcvf PiliPlus_linux_${{ env.version }}_amd64.tar.gz -C build/linux/x64/release/bundle .
+        run: tar -zcvf PiliPlus-Minimal_linux_${{ env.version }}_amd64.tar.gz -C build/linux/x64/release/bundle .
 
       - name: Packege deb
         run: |
           printf "建立构建目录...\n"
-          mkdir "PiliPlus_linux_${{ env.version }}_amd64"
-          pushd "PiliPlus_linux_${{ env.version }}_amd64"
-          mkdir -p opt/PiliPlus
+          mkdir "PiliPlus-Minimal_linux_${{ env.version }}_amd64"
+          pushd "PiliPlus-Minimal_linux_${{ env.version }}_amd64"
+          mkdir -p opt/piliplus-minimal
           mkdir -p usr/share/applications
           mkdir -p usr/share/metainfo
           mkdir -p usr/share/icons/hicolor/512x512/apps
 
           printf "复制文件...\n"
-          cp -r ../build/linux/x64/release/bundle/* opt/PiliPlus
+          cp -r ../build/linux/x64/release/bundle/* opt/piliplus-minimal
           cp -r ../assets/linux/DEBIAN .
-          cp ../assets/linux/com.example.piliplus.desktop usr/share/applications
-          cp ../assets/linux/com.example.piliplus.metainfo.xml usr/share/metainfo
-          cp ../assets/images/logo/logo.png usr/share/icons/hicolor/512x512/apps/piliplus.png
+          cp ../assets/linux/icu.eurekaimer.PiliPlusMinimal.desktop usr/share/applications
+          cp ../assets/linux/icu.eurekaimer.PiliPlusMinimal.metainfo.xml usr/share/metainfo
+          cp ../assets/images/logo/logo.png usr/share/icons/hicolor/512x512/apps/icu.eurekaimer.PiliPlusMinimal.png
 
           printf "修改控制文件...\n"
           # 替换版本号
@@ -76,10 +76,10 @@ jobs:
           sed -i "9s/size_need_change/${SIZE_KB}/g" DEBIAN/control
 
           printf "生成并写入 md5sums ...\n"
-          md5sum opt/PiliPlus/piliplus >> DEBIAN/md5sums
-          md5sum opt/PiliPlus/lib/* >> DEBIAN/md5sums
-          md5sum opt/PiliPlus/data/icudtl.dat >> DEBIAN/md5sums
-          md5sum usr/share/metainfo/com.example.piliplus.metainfo.xml >> DEBIAN/md5sums
+          md5sum opt/piliplus-minimal/piliplus-minimal >> DEBIAN/md5sums
+          md5sum opt/piliplus-minimal/lib/* >> DEBIAN/md5sums
+          md5sum opt/piliplus-minimal/data/icudtl.dat >> DEBIAN/md5sums
+          md5sum usr/share/metainfo/icu.eurekaimer.PiliPlusMinimal.metainfo.xml >> DEBIAN/md5sums
 
           printf "设置权限...\n"
           chmod 0644 DEBIAN/control
@@ -90,8 +90,8 @@ jobs:
 
           printf "打包 deb 文件...\n"
           popd
-          dpkg-deb --build --verbose --root-owner-group "PiliPlus_linux_${{ env.version }}_amd64"
-          printf "完成: PiliPlus_linux_%s_amd64.deb\n" "${{ env.version }}"
+          dpkg-deb --build --verbose --root-owner-group "PiliPlus-Minimal_linux_${{ env.version }}_amd64"
+          printf "完成: PiliPlus-Minimal_linux_%s_amd64.deb\n" "${{ env.version }}"
         shell: bash
 
       - name: Packege rpm
@@ -102,50 +102,50 @@ jobs:
 
           printf "准备源码归档（仅包含运行时与元数据）...\n"
           DATE="$(date '+%a %b %d %Y')"
-          SRC_DIR="$PWD/piliplus-${{ env.version }}"
+          SRC_DIR="$PWD/piliplus-minimal-${{ env.version }}"
           mkdir -p "$SRC_DIR/bundle" "$SRC_DIR/assets"
           cp -r build/linux/x64/release/bundle/* "$SRC_DIR/bundle/"
-          cp assets/linux/com.example.piliplus.desktop "$SRC_DIR/assets/com.example.piliplus.desktop"
-          cp assets/linux/com.example.piliplus.metainfo.xml "$SRC_DIR/assets/com.example.piliplus.metainfo.xml"
-          cp assets/images/logo/logo.png "$SRC_DIR/assets/piliplus.png"
-          tar -zcvf "$RPM_BUILD_ROOT/SOURCES/piliplus-${{ env.version }}.tar.gz" -C "$PWD" "piliplus-${{ env.version }}"
+          cp assets/linux/icu.eurekaimer.PiliPlusMinimal.desktop "$SRC_DIR/assets/icu.eurekaimer.PiliPlusMinimal.desktop"
+          cp assets/linux/icu.eurekaimer.PiliPlusMinimal.metainfo.xml "$SRC_DIR/assets/icu.eurekaimer.PiliPlusMinimal.metainfo.xml"
+          cp assets/images/logo/logo.png "$SRC_DIR/assets/icu.eurekaimer.PiliPlusMinimal.png"
+          tar -zcvf "$RPM_BUILD_ROOT/SOURCES/piliplus-minimal-${{ env.version }}.tar.gz" -C "$PWD" "piliplus-minimal-${{ env.version }}"
 
           printf "生成 spec 文件...\n"
-          cat > "$RPM_BUILD_ROOT/SPECS/piliplus.spec" <<EOF
-          Name:           piliplus
+          cat > "$RPM_BUILD_ROOT/SPECS/piliplus-minimal.spec" <<EOF
+          Name:           piliplus-minimal
           Version:        ${{ env.version }}
           Release:        1%{?dist}
-          Summary:        PiliPlus Linux Version
+          Summary:        PiliPlus Minimal Linux
           License:        GPL-3.0
-          Source0:        piliplus-${{ env.version }}.tar.gz
+          Source0:        piliplus-minimal-${{ env.version }}.tar.gz
           Requires:       desktop-file-utils, hicolor-icon-theme
 
           %description
           使用 Flutter 开发的 BiliBili 第三方客户端
 
           %prep
-          %setup -q -n piliplus-${{ env.version }}
+          %setup -q -n piliplus-minimal-${{ env.version }}
 
           %build
 
           %install
-          mkdir -p %{buildroot}/opt/PiliPlus
-          cp -r bundle/* %{buildroot}/opt/PiliPlus/
+          mkdir -p %{buildroot}/opt/piliplus-minimal
+          cp -r bundle/* %{buildroot}/opt/piliplus-minimal/
 
           # 二进制权限与命令行入口
-          chmod 755 %{buildroot}/opt/PiliPlus/piliplus
+          chmod 755 %{buildroot}/opt/piliplus-minimal/piliplus-minimal
           mkdir -p %{buildroot}/usr/bin
-          ln -sf /opt/PiliPlus/piliplus %{buildroot}/usr/bin/piliplus
+          ln -sf /opt/piliplus-minimal/piliplus-minimal %{buildroot}/usr/bin/piliplus-minimal
 
           # 桌面集成
           mkdir -p %{buildroot}/usr/share/applications
-          install -m 644 assets/com.example.piliplus.desktop %{buildroot}/usr/share/applications/com.example.piliplus.desktop
+          install -m 644 assets/icu.eurekaimer.PiliPlusMinimal.desktop %{buildroot}/usr/share/applications/icu.eurekaimer.PiliPlusMinimal.desktop
 
           mkdir -p %{buildroot}/usr/share/metainfo
-          install -m 644 assets/com.example.piliplus.metainfo.xml %{buildroot}/usr/share/metainfo/com.example.piliplus.metainfo.xml
+          install -m 644 assets/icu.eurekaimer.PiliPlusMinimal.metainfo.xml %{buildroot}/usr/share/metainfo/icu.eurekaimer.PiliPlusMinimal.metainfo.xml
 
           mkdir -p %{buildroot}/usr/share/icons/hicolor/512x512/apps
-          install -m 644 assets/piliplus.png %{buildroot}/usr/share/icons/hicolor/512x512/apps/piliplus.png
+          install -m 644 assets/icu.eurekaimer.PiliPlusMinimal.png %{buildroot}/usr/share/icons/hicolor/512x512/apps/icu.eurekaimer.PiliPlusMinimal.png
 
           %post
           update-desktop-database -q || true
@@ -156,26 +156,26 @@ jobs:
           gtk-update-icon-cache -q -t -f %{_datadir}/icons/hicolor || true
 
           %files
-          /opt/PiliPlus
-          /usr/bin/piliplus
-          /usr/share/applications/com.example.piliplus.desktop
-          /usr/share/metainfo/com.example.piliplus.metainfo.xml
-          /usr/share/icons/hicolor/512x512/apps/piliplus.png
+          /opt/piliplus-minimal
+          /usr/bin/piliplus-minimal
+          /usr/share/applications/icu.eurekaimer.PiliPlusMinimal.desktop
+          /usr/share/metainfo/icu.eurekaimer.PiliPlusMinimal.metainfo.xml
+          /usr/share/icons/hicolor/512x512/apps/icu.eurekaimer.PiliPlusMinimal.png
 
           %changelog
           * DATE - ${{ env.version }}-1
           - Initial RPM release
           EOF
 
-          sed -i "s/DATE/${DATE}/g" "$RPM_BUILD_ROOT/SPECS/piliplus.spec"
+          sed -i "s/DATE/${DATE}/g" "$RPM_BUILD_ROOT/SPECS/piliplus-minimal.spec"
 
           printf "构建 RPM 包...\n"
-          rpmbuild --define "_topdir $RPM_BUILD_ROOT" -bb "$RPM_BUILD_ROOT/SPECS/piliplus.spec"
+          rpmbuild --define "_topdir $RPM_BUILD_ROOT" -bb "$RPM_BUILD_ROOT/SPECS/piliplus-minimal.spec"
 
           printf "移动生成的 RPM...\n"
-          find "$RPM_BUILD_ROOT/RPMS" -name "*.rpm" -exec mv {} "PiliPlus_linux_${{ env.version }}_amd64.rpm" \;
+          find "$RPM_BUILD_ROOT/RPMS" -name "*.rpm" -exec mv {} "PiliPlus-Minimal_linux_${{ env.version }}_amd64.rpm" \;
 
-          printf "完成: PiliPlus_linux_%s_amd64.rpm\n" "${{ env.version }}"
+          printf "完成: PiliPlus-Minimal_linux_%s_amd64.rpm\n" "${{ env.version }}"
         shell: bash
 
       - name: Package AppImage
@@ -196,12 +196,12 @@ jobs:
           cp -r build/linux/x64/release/bundle/* "$APPDIR/usr/bin/"
 
           printf "复制桌面文件和图标...\n"
-          cp assets/linux/com.example.piliplus.desktop "$APPDIR/com.example.piliplus.desktop"
-          cp assets/linux/com.example.piliplus.desktop "$APPDIR/usr/share/applications/com.example.piliplus.desktop"
-          cp assets/linux/com.example.piliplus.metainfo.xml "$APPDIR/usr/share/metainfo/com.example.piliplus.metainfo.xml"
-          ln -s com.example.piliplus.metainfo.xml "$APPDIR/usr/share/metainfo/com.example.piliplus.appdata.xml"
-          cp assets/images/logo/logo.png "$APPDIR/piliplus.png"
-          cp assets/images/logo/logo.png "$APPDIR/usr/share/icons/hicolor/512x512/apps/piliplus.png"
+          cp assets/linux/icu.eurekaimer.PiliPlusMinimal.desktop "$APPDIR/icu.eurekaimer.PiliPlusMinimal.desktop"
+          cp assets/linux/icu.eurekaimer.PiliPlusMinimal.desktop "$APPDIR/usr/share/applications/icu.eurekaimer.PiliPlusMinimal.desktop"
+          cp assets/linux/icu.eurekaimer.PiliPlusMinimal.metainfo.xml "$APPDIR/usr/share/metainfo/icu.eurekaimer.PiliPlusMinimal.metainfo.xml"
+          ln -s icu.eurekaimer.PiliPlusMinimal.metainfo.xml "$APPDIR/usr/share/metainfo/icu.eurekaimer.PiliPlusMinimal.appdata.xml"
+          cp assets/images/logo/logo.png "$APPDIR/icu.eurekaimer.PiliPlusMinimal.png"
+          cp assets/images/logo/logo.png "$APPDIR/usr/share/icons/hicolor/512x512/apps/icu.eurekaimer.PiliPlusMinimal.png"
 
           printf "创建 AppRun 启动脚本...\n"
           cat > "$APPDIR/AppRun" <<'APPRUN_EOF'
@@ -210,18 +210,15 @@ jobs:
           HERE=${SELF%/*}
           export PATH="${HERE}/usr/bin:${PATH}"
           export LD_LIBRARY_PATH="${HERE}/usr/lib:${LD_LIBRARY_PATH}"
-          exec "${HERE}/usr/bin/piliplus" "$@"
+          exec "${HERE}/usr/bin/piliplus-minimal" "$@"
           APPRUN_EOF
           chmod +x "$APPDIR/AppRun"
 
-          printf "修改桌面文件中的 Exec 路径...\n"
-          sed -i 's|Exec=piliplus|Exec=piliplus|g' "$APPDIR/com.example.piliplus.desktop"
-          sed -i 's|Icon=piliplus|Icon=piliplus|g' "$APPDIR/com.example.piliplus.desktop"
 
           printf "打包 AppImage...\n"
-          ARCH=x86_64 ./appimagetool-x86_64.AppImage "$APPDIR" "PiliPlus_linux_${{ env.version }}_amd64.AppImage"
+          ARCH=x86_64 ./appimagetool-x86_64.AppImage "$APPDIR" "PiliPlus-Minimal_linux_${{ env.version }}_amd64.AppImage"
 
-          printf "完成: PiliPlus_linux_%s_amd64.AppImage\n" "${{ env.version }}"
+          printf "完成: PiliPlus-Minimal_linux_%s_amd64.AppImage\n" "${{ env.version }}"
         shell: bash
 
       - name: Release
@@ -231,35 +228,35 @@ jobs:
           tag_name: ${{ github.event.inputs.tag }}
           name: ${{ github.event.inputs.tag }}
           files: |
-            PiliPlus_linux_*.tar.gz
-            PiliPlus_linux_*.deb
-            PiliPlus_linux_*.rpm
-            PiliPlus_linux_*.AppImage
+            PiliPlus-Minimal_linux_*.tar.gz
+            PiliPlus-Minimal_linux_*.deb
+            PiliPlus-Minimal_linux_*.rpm
+            PiliPlus-Minimal_linux_*.AppImage
 
       - name: Upload linux targz package
         uses: actions/upload-artifact@v7
         with:
           archive: false
           name: Linux_targz_amd64_packege
-          path: PiliPlus_linux_*.tar.gz
+          path: PiliPlus-Minimal_linux_*.tar.gz
 
       - name: Upload linux deb package
         uses: actions/upload-artifact@v7
         with:
           archive: false
           name: Linux_deb_amd64_package
-          path: PiliPlus_linux_*.deb
+          path: PiliPlus-Minimal_linux_*.deb
 
       - name: Upload linux rpm package
         uses: actions/upload-artifact@v7
         with:
           archive: false
           name: Linux_rpm_amd64_package
-          path: PiliPlus_linux_*.rpm
+          path: PiliPlus-Minimal_linux_*.rpm
 
       - name: Upload linux AppImage package
         uses: actions/upload-artifact@v7
         with:
           archive: false
           name: Linux_AppImage_amd64_package
-          path: PiliPlus_linux_*.AppImage
+          path: PiliPlus-Minimal_linux_*.AppImage

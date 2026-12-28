@@ -85,7 +85,14 @@ Future<void> _initDownPath() async {
 }
 
 Future<void> _initTmpPath() async {
-  tmpDirPath = (await getTemporaryDirectory()).path;
+  if (Platform.isLinux) {
+    final cache = await getApplicationCacheDirectory();
+    tmpDirPath = (await Directory(
+      path.join(cache.path, 'tmp'),
+    ).create(recursive: true)).path;
+  } else {
+    tmpDirPath = (await getTemporaryDirectory()).path;
+  }
 }
 
 Future<void> _initAppPath() async {
@@ -94,6 +101,11 @@ Future<void> _initAppPath() async {
 
 void main() async {
   ScaledWidgetsFlutterBinding.ensureInitialized();
+  if (Platform.isLinux) {
+    PaintingBinding.instance.imageCache
+      ..maximumSize = 300
+      ..maximumSizeBytes = 64 << 20;
+  }
   MediaKit.ensureInitialized();
   await _initAppPath();
   try {
@@ -170,7 +182,7 @@ void main() async {
     }
   }
 
-  if (Pref.dynamicColor) {
+  if (!Platform.isLinux && Pref.dynamicColor) {
     await MyApp.initPlatformState();
   }
 
@@ -211,7 +223,7 @@ void main() async {
         ..bounds = calcWindowBounds()
         ..minimumSize = DeviceUtils.desktopMinSize
         ..isVisibleInTaskbar = true
-        ..title = Constants.appName;
+        ..title = Platform.isLinux ? 'PiliPlus Minimal' : Constants.appName;
       if (useContentUnderTitleBar) window.setContentUnderTitleBar(true);
       if (Pref.isWindowMaximized) window.maximize();
       void show([_]) => window
@@ -228,7 +240,24 @@ void main() async {
 }
 
 KeyEventResult _onKeyEvent(KeyEvent event) {
-  if (event is KeyDownEvent && event.logicalKey == .escape) {
+  if (event is! KeyDownEvent) return .ignored;
+  if (event.logicalKey == .escape ||
+      (Platform.isLinux &&
+          event.logicalKey == .arrowLeft &&
+          HardwareKeyboard.instance.isAltPressed)) {
+    final focus = FocusManager.instance.primaryFocus;
+    final context = focus?.context;
+    final editor =
+        context is StatefulElement && context.state is EditableTextState
+        ? context.state as EditableTextState
+        : context?.findAncestorStateOfType<EditableTextState>();
+    if (editor != null) {
+      if (!editor.widget.controller.value.composing.isCollapsed) {
+        return .ignored;
+      }
+      focus?.unfocus();
+      return .handled;
+    }
     _onBack();
     return .handled;
   }
@@ -264,7 +293,29 @@ class MyApp extends StatelessWidget {
     final dynamicColor = _light != null && _dark != null && Pref.dynamicColor;
 
     final ColorScheme lightScheme, darkScheme;
-    if (dynamicColor) {
+    if (Platform.isLinux) {
+      lightScheme = ColorScheme.fromSeed(seedColor: const Color(0xff567b75))
+          .copyWith(
+            primary: const Color(0xff567b75),
+            surface: const Color(0xfffafaf9),
+            onSurface: const Color(0xff202124),
+            onSurfaceVariant: const Color(0xff737373),
+            outlineVariant: const Color(0xffe8e8e6),
+            surfaceContainer: const Color(0xffffffff),
+          );
+      darkScheme =
+          ColorScheme.fromSeed(
+            seedColor: const Color(0xff92b7ad),
+            brightness: .dark,
+          ).copyWith(
+            primary: const Color(0xff92b7ad),
+            surface: const Color(0xff171819),
+            onSurface: const Color(0xffe8e8e8),
+            onSurfaceVariant: const Color(0xffa0a0a0),
+            outlineVariant: const Color(0xff303234),
+            surfaceContainer: const Color(0xff202122),
+          );
+    } else if (dynamicColor) {
       lightScheme = _light!;
       darkScheme = _dark!;
     } else {
@@ -295,7 +346,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final (light, dark) = getAllTheme();
     return GetMaterialApp(
-      title: Constants.appName,
+      title: Platform.isLinux ? 'PiliPlus Minimal' : Constants.appName,
       theme: light,
       darkTheme: dark,
       themeMode: ThemeUtils.themeMode = Pref.themeMode,
@@ -305,7 +356,9 @@ class MyApp extends StatelessWidget {
       supportedLocales: const [Locale("zh", "CN"), Locale("en", "US")],
       initialRoute: '/',
       getPages: Routes.getPages,
-      defaultTransition: Pref.pageTransition,
+      defaultTransition: Platform.isLinux
+          ? Transition.noTransition
+          : Pref.pageTransition,
       builder: FlutterSmartDialog.init(
         toastBuilder: CustomToast.new,
         loadingBuilder: LoadingWidget.new,

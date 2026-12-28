@@ -1,8 +1,5 @@
 #!/usr/bin/env bash
 
-if [ "$1" = "remove" ] || [ "$1" = "deconfigure" ]; then
-    echo "Stopping PiliPlus if running..."
-    pkill -x piliplus || true
-fi
+# Running clients are owned by the desktop session, not the package manager.
 
 exit 0

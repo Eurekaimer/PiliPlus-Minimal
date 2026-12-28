@@ -46,9 +46,9 @@ static void my_application_activate(GApplication *application) {
   // if future cases occur).
 
   const gboolean use_header_bar = [window]() -> gboolean {
-    if (g_file_test(g_build_filename(g_get_user_data_dir(),
-                                     "com.example.piliplus", "use_ssd", NULL),
-                    G_FILE_TEST_EXISTS))
+    g_autofree gchar* flag =
+        g_build_filename(g_get_user_data_dir(), APPLICATION_ID, "use_ssd", NULL);
+    if (g_file_test(flag, G_FILE_TEST_EXISTS))
       return FALSE;
 
 #ifdef GDK_WINDOWING_X11
@@ -66,13 +66,14 @@ static void my_application_activate(GApplication *application) {
   if (use_header_bar) {
     GtkHeaderBar *header_bar = GTK_HEADER_BAR(gtk_header_bar_new());
     gtk_widget_show(GTK_WIDGET(header_bar));
-    gtk_header_bar_set_title(header_bar, "piliplus");
+    gtk_header_bar_set_title(header_bar, "PiliPlus Minimal");
     gtk_header_bar_set_show_close_button(header_bar, TRUE);
     gtk_window_set_titlebar(window, GTK_WIDGET(header_bar));
   } else {
-    gtk_window_set_title(window, "piliplus");
+    gtk_window_set_title(window, "PiliPlus Minimal");
   }
 
+  gtk_window_set_icon_name(window, APPLICATION_ID);
   gtk_window_set_default_size(window, 1280, 720);
 
   g_autoptr(FlDartProject) project = fl_dart_project_new();
@@ -166,6 +167,7 @@ MyApplication *my_application_new() {
   // corresponding .desktop file. This ensures better integration by allowing
   // the application to be recognized beyond its binary name.
   g_set_prgname(APPLICATION_ID);
+  g_set_application_name("PiliPlus Minimal");
 
   return MY_APPLICATION(g_object_new(
       my_application_get_type(), "application-id", APPLICATION_ID, "flags",

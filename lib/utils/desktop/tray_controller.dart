@@ -33,9 +33,10 @@ class TrayController {
     _icon = ImageAsset.fromAsset(
       Platform.isWindows ? Assets.logoIco : Assets.logoLarge,
     );
+    final title = Platform.isLinux ? 'PiliPlus Minimal' : Constants.appName;
     trayIcon
       ..icon = _icon
-      ..setTooltip(Constants.appName);
+      ..setTooltip(title);
 
     final trayMenu = Menu.create();
     if (trayMenu != null) {
@@ -44,7 +45,7 @@ class TrayController {
       trayMenu.addSeparator();
       _addTrayMenuItem(
         trayMenu,
-        '退出 ${Constants.appName}',
+        '退出 $title',
         WindowController.instance.onClose,
       );
       trayIcon.setContextMenu(_trayMenu);

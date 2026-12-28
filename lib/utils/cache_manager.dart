@@ -1,4 +1,4 @@
-import 'dart:io' show Directory, File;
+import 'dart:io' show Directory, File, Platform;
 
 import 'package:PiliPlus/common/constants.dart';
 import 'package:PiliPlus/utils/platform_utils.dart';
@@ -9,6 +9,11 @@ import 'package:path_provider/path_provider.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
 Future<Directory> _cacheDirectoryProvider() async {
+  if (Platform.isLinux) {
+    return Directory(
+      path.join((await getApplicationCacheDirectory()).path, 'images'),
+    );
+  }
   final tmpDirPath = await PathProviderPlatform.instance.getTemporaryPath();
   if (tmpDirPath == null) {
     throw MissingPlatformDirectoryException(

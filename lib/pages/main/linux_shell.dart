@@ -8,6 +8,8 @@ import 'package:PiliPlus/pages/dynamics/view.dart';
 import 'package:PiliPlus/pages/fav/view.dart';
 import 'package:PiliPlus/pages/history/view.dart';
 import 'package:PiliPlus/pages/later/view.dart';
+import 'package:PiliPlus/pages/live/controller.dart';
+import 'package:PiliPlus/pages/live/view.dart';
 import 'package:PiliPlus/pages/live_room/view.dart';
 import 'package:PiliPlus/pages/login/controller.dart';
 import 'package:PiliPlus/pages/main/controller.dart';
@@ -49,6 +51,12 @@ const List<_LinuxDestination> _destinations = [
     Icons.explore_outlined,
     Icons.explore,
     RcmdPage(),
+  ),
+  _LinuxDestination(
+    '直播',
+    Icons.live_tv_outlined,
+    Icons.live_tv,
+    LivePage(),
   ),
   _LinuxDestination(
     '关注动态',
@@ -215,7 +223,13 @@ class _LinuxShellState extends State<LinuxShell> {
     _requestSearchFocus();
   }
 
-  void _refreshRcmd() {
+  void _refreshCurrentFeed() {
+    if (_pageIndex == 1 && _splitController.activeSearchKeyword.value == null) {
+      Get.safeFind<LiveController>()
+        ?..animateToTop()
+        ..onRefresh();
+      return;
+    }
     if (_pageIndex != 0) {
       _selectPage(0);
     }
@@ -535,7 +549,7 @@ class _LinuxShellState extends State<LinuxShell> {
             return true;
           case LogicalKeyboardKey.keyR:
             if (isDown && !isShift) {
-              _refreshRcmd();
+              _refreshCurrentFeed();
               return true;
             }
             return false;
@@ -617,7 +631,7 @@ class _LinuxShellState extends State<LinuxShell> {
             return false;
           case LogicalKeyboardKey.keyR:
             if (isDown && !isShift) {
-              _refreshRcmd();
+              _refreshCurrentFeed();
               return true;
             }
             return false;
@@ -1248,18 +1262,18 @@ class _LinuxShellState extends State<LinuxShell> {
               ),
             );
           }),
-          if (_pageIndex == 0) ...[
+          if (_pageIndex == 0 || _pageIndex == 1)
             IconButton(
-              tooltip: '刷新推荐 (r)',
-              onPressed: _refreshRcmd,
+              tooltip: _pageIndex == 1 ? '刷新直播 (r)' : '刷新推荐 (r)',
+              onPressed: _refreshCurrentFeed,
               icon: const Icon(Icons.refresh, size: 20),
             ),
+          if (_pageIndex == 0)
             IconButton(
               tooltip: '推荐设置',
               onPressed: _openRcmdSettings,
               icon: const Icon(Icons.tune, size: 20),
             ),
-          ],
         ],
       ),
     );

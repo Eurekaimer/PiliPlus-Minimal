@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/utils/extension/theme_ext.dart';
 import 'package:PiliPlus/utils/font_utils.dart';
@@ -61,6 +63,15 @@ abstract final class ThemeUtils {
       useMaterial3: true,
       colorScheme: colorScheme,
       fontFamily: fontFamily,
+      fontFamilyFallback: Platform.isLinux
+          ? const [
+              'LXGW WenKai',
+              'Noto Sans CJK SC',
+              'Noto Sans CJK TC',
+              'Noto Sans CJK JP',
+              'Noto Sans Symbols 2',
+            ]
+          : null,
       textTheme: textTheme,
       appBarTheme: AppBarTheme(
         elevation: 0,

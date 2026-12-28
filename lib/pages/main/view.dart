@@ -9,6 +9,7 @@ import 'package:PiliPlus/common/widgets/route_aware_mixin.dart';
 import 'package:PiliPlus/models/common/nav_bar_config.dart';
 import 'package:PiliPlus/pages/home/view.dart';
 import 'package:PiliPlus/pages/main/controller.dart';
+import 'package:PiliPlus/pages/main/linux_shell.dart';
 import 'package:PiliPlus/utils/android/bindings.g.dart';
 import 'package:PiliPlus/utils/app_scheme.dart';
 import 'package:PiliPlus/utils/desktop/tray_controller.dart';
@@ -316,6 +317,10 @@ class _MainAppState extends PopScopeState<MainApp>
 
   @override
   Widget build(BuildContext context) {
+    if (Platform.isLinux) {
+      return LinuxShell(mainController: _mainController);
+    }
+
     Widget child;
     if (_mainController.mainTabBarView) {
       child = TabBarView(
@@ -408,7 +413,6 @@ class _MainAppState extends PopScopeState<MainApp>
       children: [
         userAvatar(colorScheme: _colorScheme, mainController: _mainController),
         const SizedBox(height: 8),
-        msgBadge(_mainController),
         IconButton(
           tooltip: '搜索',
           icon: const Icon(

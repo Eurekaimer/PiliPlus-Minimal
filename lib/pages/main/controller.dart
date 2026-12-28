@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:PiliPlus/common/widgets/view_safe_area.dart';
@@ -12,6 +13,7 @@ import 'package:PiliPlus/models/common/nav_bar_config.dart';
 import 'package:PiliPlus/pages/dynamics/controller.dart';
 import 'package:PiliPlus/pages/home/controller.dart';
 import 'package:PiliPlus/pages/mine/view.dart';
+import 'package:PiliPlus/pages/rcmd/controller.dart';
 import 'package:PiliPlus/services/account_service.dart';
 import 'package:PiliPlus/utils/extension/get_ext.dart';
 import 'package:PiliPlus/utils/extension/iterable_ext.dart';
@@ -72,7 +74,7 @@ class MainController extends GetxController
   @override
   void onInit() {
     super.onInit();
-    if (Pref.autoUpdate) {
+    if (!Platform.isLinux && Pref.autoUpdate) {
       Update.checkUpdate();
     }
 
@@ -98,6 +100,14 @@ class MainController extends GetxController
     }
 
     dynamicBadgeMode = Pref.dynamicBadgeMode;
+    msgBadgeMode = Pref.msgBadgeMode;
+    msgUnReadTypes = Pref.msgUnReadTypeV2;
+
+    if (Platform.isLinux) {
+      hasDyn = false;
+      hasHome = false;
+      return;
+    }
 
     hasDyn = navigationBars.contains(NavigationBarType.dynamics);
     if (dynamicBadgeMode != DynamicBadgeMode.hidden) {
@@ -312,6 +322,12 @@ class MainController extends GetxController
   }
 
   bool refreshRecommendations() {
+    if (Platform.isLinux) {
+      final controller = Get.safeFind<RcmdController>();
+      if (controller == null) return false;
+      controller.toTopAndRefresh();
+      return true;
+    }
     if (navigationBars[selectedIndex.value] == NavigationBarType.home &&
         homeController.tabs[homeController.tabController.index] ==
             HomeTabType.rcmd) {
